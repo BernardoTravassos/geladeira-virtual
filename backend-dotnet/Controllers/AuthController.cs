@@ -236,6 +236,21 @@ public sealed class AuthController(
 
     // ───────────────────────── conta (logado) ─────────────────────────
 
+    /// <summary>
+    /// Renova a sessão: quem usa o app continua conectado, sem digitar a senha de novo.
+    /// Só aceita token ainda válido — e a troca de senha (TokenVersao) continua derrubando
+    /// os tokens antigos, inclusive os já renovados.
+    /// </summary>
+    [HttpPost("refresh")]
+    [Microsoft.AspNetCore.Authorization.Authorize]
+    public async Task<IActionResult> RenovarSessao()
+    {
+        var usuario = await banco.Usuarios.AsNoTracking().SingleOrDefaultAsync(u => u.Id == UsuarioLogado);
+        if (usuario is null) return Unauthorized(new { error = "Sessão inválida" });
+
+        return Ok(new { token = jwt.Gerar(usuario.Id, usuario.TokenVersao) });
+    }
+
     /// <summary>Dados da conta para a tela de perfil.</summary>
     [HttpGet("me")]
     [Microsoft.AspNetCore.Authorization.Authorize]

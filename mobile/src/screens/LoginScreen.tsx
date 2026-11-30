@@ -1,6 +1,6 @@
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -11,15 +11,19 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Animated,
+  Easing,
+  ScrollView,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { degrade } from "../theme/colors";
 import { LinearGradient } from "expo-linear-gradient";
-import Logo from "../components/Logo";
+import Logo, { type HumorLogo } from "../components/Logo";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { register, getProfile, descreverFalhaDeRede } from "../services/api";
 import { entrar, guardarSessao } from "../services/nutri";
 import CampoSenha from "../components/CampoSenha";
-import { prepararDadosLocais } from "../utils/dadosLocais";
+import { CHAVE_CONTA, prepararDadosLocais } from "../utils/dadosLocais";
 import { sincronizarComLimite } from "../utils/sincronizacao";
 import { sincronizarCatalogo } from "../utils/catalogoServidor";
 import { Feather } from "@expo/vector-icons";
@@ -45,6 +49,30 @@ export default function LoginScreen({ navigation }: any) {
   const [carregando, setCarregando] = useState(false);
   const [erroEmail, setErroEmail] = useState<string | null>(null);
   const [erroSenha, setErroSenha] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
+  const campoSenha = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [foco, setFoco] = useState<"email" | "senha" | null>(null);
+  const [voltando, setVoltando] = useState(false);
+  const entrada = useRef(new Animated.Value(0)).current;
+  const balanco = useRef(new Animated.Value(0)).current;
+
+  // Quem já entrou neste celular encontra o e-mail preenchido (a senha nunca é guardada pelo app).
+  useEffect(() => {
+    AsyncStorage.getItem(CHAVE_CONTA).then((salvo) => {
+      if (!salvo) return;
+      setEmail((atual) => atual || salvo);
+      setVoltando(true);
+    }).catch(() => {});
+    Animated.timing(entrada, { toValue: 1, duration: 550, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    const flutua = Animated.loop(
+      Animated.sequence([
+        Animated.timing(balanco, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(balanco, { toValue: 0, duration: 1600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    flutua.start();
+    return () => flutua.stop();
+  }, [entrada, balanco]);
   const regras = regrasDaSenha(senha);
 
   async function handleEntrar() {
@@ -104,149 +132,150 @@ export default function LoginScreen({ navigation }: any) {
     }
   }
 
+  const humor: HumorLogo = foco === "senha" ? "segredo" : erroEmail || erroSenha ? "triste" : "feliz";
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <View style={styles.decoracao1} />
-        <View style={styles.decoracao2} />
-        <View style={styles.logoCaixa}>
-          <Logo tamanho={78} />
-        </View>
-        <Text style={styles.title}>Sua geladeira,{"\n"}mais esperta</Text>
-        <Text style={styles.subtitle}>
-          Cardápios feitos pra você, a partir do que já tem em casa
-        </Text>
-      </LinearGradient>
-
-      <View style={styles.card}>
-        <TextInput
-          style={styles.input}
-          placeholder="E-mail"
-          placeholderTextColor={colors.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          textContentType="emailAddress"
-          value={email}
-          onChangeText={(t) => { setEmail(t); if (erroEmail) setErroEmail(null); }}
-        />
-        {!!erroEmail && <Text style={styles.erro}>{erroEmail}</Text>}
-        <CampoSenha
-          placeholder="Senha"
-          textContentType="password"
-          value={senha}
-          onChangeText={(t) => { setSenha(t); if (erroSenha) setErroSenha(null); }}
-        />
-        {!!erroSenha && <Text style={styles.erro}>{erroSenha}</Text>}
-        {/* Ao criar a conta, a lista mostra ao vivo o que falta na senha. */}
-        {modoCadastro && senha.length > 0 && (
-          <View style={styles.regras}>
-            <Regra ok={regras.tamanho} texto="Pelo menos 8 caracteres" />
-            <Regra ok={regras.maiuscula} texto="Pelo menos uma letra maiúscula" />
-          </View>
-        )}
-
-        <TouchableOpacity style={styles.button} onPress={handleEntrar} disabled={carregando}>
-          {carregando ? (
-            <ActivityIndicator color={colors.textoSobreMarca} />
-          ) : (
-            <Text style={styles.buttonText}>
-              {modoCadastro ? "Criar conta" : "Entrar"}
-            </Text>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={() => setModoCadastro(!modoCadastro)}>
-          <Text style={styles.link}>
-            {modoCadastro ? "Já tenho conta — entrar" : "Não tenho conta — cadastrar"}
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 20 }]}>
+          <View style={styles.decoracao1} />
+          <View style={styles.decoracao2} />
+          {/* O mascote reage: fecha os olhos na senha e fica triste com erro */}
+          <Animated.View style={{ transform: [{ translateY: balanco.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) }] }}>
+            <Logo tamanho={150} humor={humor} />
+          </Animated.View>
+          <Text style={styles.title}>{modoCadastro ? "Vamos começar!" : voltando ? "Que bom te ver de novo!" : "Olá! Bem-vindo"}</Text>
+          <Text style={styles.subtitle}>
+            {modoCadastro ? "Crie sua conta em menos de um minuto" : "Sua geladeira, mais esperta"}
           </Text>
-        </TouchableOpacity>
+        </LinearGradient>
 
-        {/* Só faz sentido para quem já tem conta — no modo cadastro, fica oculto. */}
-        {!modoCadastro && (
-          <TouchableOpacity onPress={() => navigation.navigate("EsqueciSenha")}>
-            <Text style={styles.linkDiscreto}>Esqueci minha senha</Text>
+        <Animated.View
+          style={[
+            styles.card,
+            { paddingBottom: 24 + insets.bottom, opacity: entrada, transform: [{ translateY: entrada.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] },
+          ]}
+        >
+          <View style={styles.abas}>
+            {([false, true] as const).map((cadastro) => (
+              <TouchableOpacity
+                key={String(cadastro)}
+                style={[styles.aba, modoCadastro === cadastro && styles.abaAtiva]}
+                onPress={() => { setModoCadastro(cadastro); setErroEmail(null); setErroSenha(null); }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: modoCadastro === cadastro }}
+              >
+                <Text style={[styles.abaTxt, modoCadastro === cadastro && styles.abaTxtAtiva]}>{cadastro ? "Criar conta" : "Entrar"}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <View style={[styles.campo, foco === "email" && styles.campoFoco, !!erroEmail && styles.campoErro]}>
+            <Feather name="mail" size={18} color={foco === "email" ? colors.primary : colors.textSecondary} />
+            <TextInput
+              style={styles.input}
+              placeholder="Seu e-mail"
+              placeholderTextColor={colors.textSecondary}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              autoComplete="email"
+              importantForAutofill="yes"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => campoSenha.current?.focus()}
+              onFocus={() => setFoco("email")}
+              onBlur={() => setFoco(null)}
+              value={email}
+              onChangeText={(t) => { setEmail(t); if (erroEmail) setErroEmail(null); }}
+            />
+          </View>
+          {!!erroEmail && <Text style={styles.erro}>{erroEmail}</Text>}
+          <CampoSenha
+            ref={campoSenha}
+            inicio={<Feather name="lock" size={18} color={foco === "senha" ? colors.primary : colors.textSecondary} />}
+            style={[styles.campo, foco === "senha" && styles.campoFoco, !!erroSenha && styles.campoErro]}
+            placeholder={modoCadastro ? "Crie uma senha" : "Sua senha"}
+            textContentType={modoCadastro ? "newPassword" : "password"}
+            autoComplete={modoCadastro ? "new-password" : "current-password"}
+            importantForAutofill="yes"
+            returnKeyType="go"
+            onSubmitEditing={handleEntrar}
+            onFocus={() => setFoco("senha")}
+            onBlur={() => setFoco(null)}
+            value={senha}
+            onChangeText={(t) => { setSenha(t); if (erroSenha) setErroSenha(null); }}
+          />
+          {!!erroSenha && <Text style={styles.erro}>{erroSenha}</Text>}
+          {/* Ao criar a conta, a lista mostra ao vivo o que falta na senha. */}
+          {modoCadastro && senha.length > 0 && (
+            <View style={styles.regras}>
+              <Regra ok={regras.tamanho} texto="Pelo menos 8 caracteres" />
+              <Regra ok={regras.maiuscula} texto="Pelo menos uma letra maiúscula" />
+            </View>
+          )}
+
+          {/* Só faz sentido para quem já tem conta — no modo cadastro, fica oculto. */}
+          {!modoCadastro && (
+            <TouchableOpacity style={styles.esqueci} onPress={() => navigation.navigate("EsqueciSenha")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Text style={styles.link}>Esqueci minha senha</Text>
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity style={styles.button} activeOpacity={0.85} onPress={handleEntrar} disabled={carregando} accessibilityRole="button">
+            {carregando ? (
+              <ActivityIndicator color={colors.textoSobreMarca} />
+            ) : (
+              <Text style={styles.buttonText}>
+                {modoCadastro ? "Criar minha conta" : "Entrar"}
+              </Text>
+            )}
           </TouchableOpacity>
-        )}
+          <Text style={styles.lembrete}>
+            {carregando ? "Pode levar até 1 minuto se o servidor estiver acordando." : "Você continua conectado neste celular."}
+          </Text>
 
-        <View style={styles.separador} />
+          <View style={styles.separador} />
 
-        <TouchableOpacity onPress={() => navigation.navigate("NutriLogin")}>
-          <Text style={styles.linkDiscreto}>Sou nutricionista parceiro</Text>
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity onPress={() => navigation.navigate("NutriLogin")}>
+            <Text style={styles.linkDiscreto}>Sou nutricionista parceiro</Text>
+          </TouchableOpacity>
+        </Animated.View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const criarStyles = (colors: Cores) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  hero: {
-    flex: 0.58,
-    justifyContent: "flex-end",
-    padding: 24,
-    overflow: "hidden",
-  },
+  container: { flex: 1, backgroundColor: colors.surface },
+  hero: { alignItems: "center", paddingHorizontal: 24, paddingBottom: 46, overflow: "hidden" },
   decoracao1: { position: "absolute", width: 260, height: 260, borderRadius: 130, backgroundColor: "rgba(255,255,255,0.06)", top: -90, right: -70 },
-  decoracao2: { position: "absolute", width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.05)", top: 70, left: -60 },
-  logoCaixa: { width: 96, height: 96, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center", marginBottom: 18 },
-  title: {
-    fontSize: 30,
-    fontWeight: "800",
-    color: colors.textoSobreMarca,
-    marginBottom: 8,
-  },
-  subtitle: { fontSize: 13, color: "#D9EDE0" },
-  card: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    marginTop: -20,
-    padding: 24,
-    gap: 12,
-  },
-  input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    fontSize: 15,
-    color: colors.textPrimary,
-  },
-  button: {
-    height: 48,
-    backgroundColor: colors.botao,
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 4,
-  },
-  buttonText: { color: colors.textoSobreMarca, fontWeight: "600", fontSize: 15 },
-  link: {
-    textAlign: "center",
-    color: colors.primary,
-    fontSize: 13,
-    marginTop: 10,
-  },
-  erro: { color: colors.erroTexto, fontSize: 12, lineHeight: 16, marginTop: -6 },
+  decoracao2: { position: "absolute", width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.05)", top: 110, left: -60 },
+  title: { fontSize: 28, fontWeight: "900", color: colors.textoSobreMarca, marginTop: 8, textAlign: "center" },
+  subtitle: { fontSize: 14, color: "#D9EDE0", marginTop: 4, textAlign: "center" },
+  card: { flexGrow: 1, backgroundColor: colors.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32, marginTop: -26, padding: 24, gap: 14 },
+  abas: { flexDirection: "row", backgroundColor: colors.fundoSuave, borderRadius: 18, padding: 4 },
+  aba: { flex: 1, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  abaAtiva: { backgroundColor: colors.surface, elevation: 2, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
+  abaTxt: { fontSize: 14, fontWeight: "700", color: colors.textSecondary },
+  abaTxtAtiva: { color: colors.primary },
+  campo: { height: 56, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 2, borderColor: colors.border, borderRadius: 18, paddingLeft: 16, paddingRight: 8, backgroundColor: colors.surface },
+  campoFoco: { borderColor: colors.primary },
+  campoErro: { borderColor: colors.erroBorda },
+  input: { flex: 1, fontSize: 16, color: colors.textPrimary, paddingVertical: 0 },
+  esqueci: { alignSelf: "flex-end", marginTop: -4 },
+  button: { height: 56, backgroundColor: colors.botao, borderRadius: 18, borderBottomWidth: 5, borderBottomColor: "rgba(0,0,0,0.25)", justifyContent: "center", alignItems: "center", marginTop: 4 },
+  buttonText: { color: colors.textoSobreMarca, fontWeight: "800", fontSize: 16 },
+  lembrete: { textAlign: "center", fontSize: 12, color: colors.textSecondary, marginTop: -4 },
+  link: { color: colors.primary, fontSize: 13, fontWeight: "700" },
+  erro: { color: colors.erroTexto, fontSize: 12, lineHeight: 16, marginTop: -8, marginLeft: 4 },
   regras: { gap: 4, marginTop: -4 },
   regra: { flexDirection: "row", alignItems: "center", gap: 6 },
   regraTxt: { fontSize: 12, color: colors.textSecondary },
-  separador: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginTop: 16,
-    marginBottom: 4,
-  },
-  linkDiscreto: {
-    textAlign: "center",
-    color: colors.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
+  separador: { height: 1, backgroundColor: colors.border, marginTop: 8 },
+  linkDiscreto: { textAlign: "center", color: colors.textSecondary, fontSize: 13 },
 });

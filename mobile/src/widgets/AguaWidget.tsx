@@ -1,41 +1,86 @@
 import { createWidget } from "expo-widgets";
-import { Column, Row, Text, Button } from "@expo/ui/jetpack-compose";
-import { background, cornerRadius, fillMaxSize, fillMaxWidth, paddingAll } from "@expo/ui/jetpack-compose/modifiers";
+import { Box, Button, Column, Image, Row, Spacer, Text } from "@expo/ui/jetpack-compose";
+import { cornerRadius, fillMaxSize, height, size } from "@expo/ui/jetpack-compose/modifiers";
+
+export type RefeicaoWidget = { c: string; f: number; ok: boolean };
 
 /**
- * Estado do widget. Fica guardado no próprio widget (o toque no botão funciona com o app fechado):
- *   ml     total do dia `dia`, como o app mandou, mais o que foi bebido pelo widget
- *   dia    "AAAA-MM-DD" a que o total se refere
- *   pend   o que foi bebido PELO WIDGET desde a última vez que o app abriu, por dia (o app soma e zera)
- *   conta  a conta do app dona desses números
- *   meta   meta de água do dia, em ml
+ * Estado do widget. Fica guardado no próprio widget (o painel funciona com o app fechado):
+ *   goles    cada gole do dia `dia`, em ml (o último é o que "desfazer" tira)
+ *   dia      "AAAA-MM-DD" a que os números se referem
+ *   ops      o que foi feito pelo painel desde a última vez que o app abriu: ml positivo soma, negativo desfaz
+ *   conta    a conta do app dona desses números
+ *   meta     meta de água do dia, em ml
+ *   seq      dias seguidos com refeição registrada, contados até `seqDia`
+ *   kcal, metaKcal, refs   calorias e refeições de hoje, como o app mandou
  */
-export type PropsAgua = { ml: number; meta: number; dia?: string; pend?: Record<string, number>; conta?: string };
+export type PropsWidget = {
+  meta: number;
+  goles?: number[];
+  dia?: string;
+  ops?: { d: string; ml: number }[];
+  conta?: string;
+  seq?: number;
+  seqDia?: string;
+  kcal?: number;
+  metaKcal?: number;
+  refs?: RefeicaoWidget[];
+};
 
-const AguaWidget = (props: PropsAgua) => {
+const AguaWidget = (props: PropsWidget) => {
   "widget";
-  const litros = (ml: number) => (ml / 1000).toFixed(2).replace(".", ",");
-  const pct = props.meta > 0 ? Math.min(100, Math.round((props.ml / props.meta) * 100)) : 0;
   // Tudo precisa estar dentro desta função: o widget roda isolado do resto do app.
-  const beber = (ml: number) => {
-    const d = new Date();
-    const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const pend = props.pend || {};
-    // Virou o dia sem o app abrir: o total recomeça, e o que ficou pendente continua no dia certo.
-    const base = !props.dia || props.dia === hoje ? props.ml : 0;
-    return { ml: base + ml, dia: hoje, pend: { ...pend, [hoje]: (pend[hoje] || 0) + ml } };
-  };
+  const agora = new Date();
+  const data = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const hoje = data(agora);
+  const ontem = data(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - 1));
+  const mesmoDia = !props.dia || props.dia === hoje;
+  const total = (mesmoDia ? props.goles || [] : []).reduce((a, b) => a + b, 0);
+  const refs = (props.refs || []).map((r) => (mesmoDia ? r : { c: r.c, f: r.f, ok: false }));
+  const sequencia = props.seqDia === hoje || props.seqDia === ontem ? props.seq || 0 : 0;
+
+  // Humor do mascote. As mesmas regras estão em PainelActivity.kt: mude nos dois.
+  // Só as refeições principais deixam triste (lanche e ceia nem todo mundo faz), 1h30 depois do horário.
+  const minutos = agora.getHours() * 60 + agora.getMinutes();
+  const principais = [
+    { c: "cafe", limite: 9 * 60, nome: "o café" },
+    { c: "almoco", limite: 14 * 60, nome: "o almoço" },
+    { c: "jantar", limite: 21 * 60, nome: "o jantar" },
+  ];
+  const falta = (c: string) => refs.some((r) => r.c === c && !r.ok);
+  const esquecidas = principais.filter((p) => minutos >= p.limite && falta(p.c));
+  const esquecida = esquecidas[esquecidas.length - 1];
+  // Água esperada: cresce das 8h às 20h; atrasado é menos de 60% disso.
+  const esperado = props.meta * Math.min(Math.max((minutos - 8 * 60) / (12 * 60), 0), 1);
+  const diaCompleto = refs.length > 0 && !principais.some((p) => falta(p.c)) && total >= props.meta;
+  const humor = !refs.length ? "feliz" : esquecida ? "triste" : total < esperado * 0.6 ? "sede" : diaCompleto ? "festa" : "feliz";
+  const frase = !refs.length
+    ? "Abra o app!"
+    : humor === "triste" ? `Esqueceu ${esquecida.nome}?`
+    : humor === "sede" ? "Tô com sede!"
+    : humor === "festa" ? "Dia perfeito! 🎉"
+    : "Tudo em dia!";
+  const cor = humor === "triste" ? "#5566C9" : humor === "sede" ? "#1B8DC4" : humor === "festa" ? "#EF6C2F" : "#2F8F57";
+
   return (
-    <Column modifiers={[fillMaxSize(), background("#1F5D3A"), cornerRadius(24), paddingAll(14)]}>
-      <Text color="#BFE3FF">Água de hoje</Text>
-      <Text color="#FFFFFF" style={{ fontSize: 26, fontWeight: "bold" }}>{`${litros(props.ml)} L`}</Text>
-      <Text color="#DDEFE3">{`de ${litros(props.meta)} L · ${pct}%`}</Text>
-      <Row modifiers={[fillMaxWidth()]}>
-        <Button onClick={() => beber(250) as unknown as void}>+250 ml</Button>
-        <Button onClick={() => beber(500) as unknown as void}>+500 ml</Button>
-      </Row>
-    </Column>
+    // O widget inteiro é um botão que abre o painel com os atalhos.
+    <Button
+      {...({ target: "geladeirapainel://abrir" } as object)}
+      colors={{ containerColor: cor }}
+      modifiers={[fillMaxSize(), cornerRadius(28)]}
+    >
+      <Box contentAlignment="bottomCenter" modifiers={[fillMaxSize()]}>
+        <Image source={{ uri: `mascote_${humor}` }} contentDescription={null} modifiers={[size(104, 64)]} />
+        <Column horizontalAlignment="center" modifiers={[fillMaxSize()]}>
+          <Spacer modifiers={[height(6)]} />
+          <Row verticalAlignment="center">
+            <Text color="#FFFFFF" style={{ fontSize: 20, fontWeight: "bold" }}>{`🔥 ${sequencia}${humor === "triste" ? " ❗" : ""}`}</Text>
+          </Row>
+          <Text color="#FFFFFF" maxLines={1} style={{ fontSize: 13 }}>{frase}</Text>
+        </Column>
+      </Box>
+    </Button>
   );
 };
 
-export default createWidget<PropsAgua>("AguaWidget", AguaWidget, { ml: 0, meta: 2500 });
+export default createWidget<PropsWidget>("AguaWidget", AguaWidget, { meta: 2500 });

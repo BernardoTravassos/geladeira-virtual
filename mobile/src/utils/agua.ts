@@ -10,6 +10,21 @@ const chaveDoDia = () => {
   return `@geladeira:agua:${d.getFullYear()}-${mm}-${dd}`;
 };
 
+/** Desfaz um gole: tira do dia o último registro com essa quantidade. */
+export async function removerAgua(ml: number, dia: string) {
+  const chave = `@geladeira:agua:${dia}`;
+  try {
+    const lista = JSON.parse((await AsyncStorage.getItem(chave)) ?? "[]");
+    const i = Array.isArray(lista) ? lista.lastIndexOf(ml) : -1;
+    if (i < 0) return;
+    lista.splice(i, 1);
+    await gravarDia(chave, JSON.stringify(lista));
+    reagendarLembretes();
+  } catch {
+    // lista ilegível: não há o que desfazer
+  }
+}
+
 /** Soma um gole ao que a pessoa bebeu hoje (ou no dia informado, "AAAA-MM-DD"). */
 export async function registrarAgua(ml: number, dia?: string) {
   const chave = dia ? `@geladeira:agua:${dia}` : chaveDoDia();

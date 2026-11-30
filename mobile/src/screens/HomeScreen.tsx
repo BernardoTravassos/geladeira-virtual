@@ -20,6 +20,7 @@ import { getProfile, gerarCardapio, ehLimiteAtingido } from "../services/api";
 import { calcularMetas, calcularMetaAguaMl, saudacao, PerfilApi } from "../utils/nutricao";
 import PaywallCard from "../components/PaywallCard";
 import CardAgua from "../components/CardAgua";
+import { publicarRefeicoesNoWidget } from "../utils/widgetAgua";
 import { reagendarLembretes } from "../utils/lembretes";
 import { DEV } from "../config/dev";
 import ChatNutri from "../components/ChatNutri";
@@ -56,7 +57,7 @@ type Refeicao = {
 
 // TODO: quando o backend registrar as refeições do dia, isto deve vir da API.
 // Por enquanto é dado de exemplo: só o café da manhã aparece como feito.
-const refeicoesBase: Refeicao[] = [
+export const refeicoesBase: Refeicao[] = [
   { chave: "cafe", nome: "Café da manhã", horario: "07:30", icone: "coffee", fracaoDaMeta: 0.2, feita: false },
   { chave: "lanche-manha", nome: "Lanche da manhã", horario: "10:00", icone: "sunrise", fracaoDaMeta: 0.1, feita: false },
   { chave: "almoco", nome: "Almoço", horario: "12:30", icone: "sun", fracaoDaMeta: 0.27, feita: false },
@@ -202,6 +203,20 @@ export default function HomeScreen({ navigation, route }: any) {
   const restantes = Math.max(metas.calorias - consumidas, 0);
   const passou = consumidas > metas.calorias;
   const primeiroNome = perfil?.nome?.trim().split(" ")[0];
+
+  // O widget da tela inicial mostra as calorias e as refeições que faltam.
+  const resumoWidget = JSON.stringify({
+    metaKcal: metas.calorias,
+    kcal: consumidas,
+    refs: refeicoesDoDia.map((r) => ({
+      c: r.chave,
+      f: +(ajustesDoDia[r.chave] ? ajustesDoDia[r.chave].kcalAjustada / metas.calorias : r.fracaoDaMeta).toFixed(3),
+      ok: r.feita,
+    })),
+  });
+  useEffect(() => {
+    if (perfil) publicarRefeicoesNoWidget(JSON.parse(resumoWidget));
+  }, [perfil, resumoWidget]);
 
   // Macros REAIS: a soma do que foi registrado hoje (a mesma conta do Histórico).
   const totaisHoje = Object.values(registros).reduce(

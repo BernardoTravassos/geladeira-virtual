@@ -375,6 +375,30 @@ async function simularAnalisePrato(refeicao?: string): Promise<EstimativaPrato> 
   };
 }
 
+/**
+ * Troca o token atual por um novo, que vale mais 30 dias. Chamada ao abrir o app: quem usa o app
+ * nunca precisa entrar de novo. Devolve false só quando o servidor diz que a sessão acabou.
+ */
+export async function renovarSessao(): Promise<boolean> {
+  if (DEV.MODO_DEMO) return true;
+  const token = await AsyncStorage.getItem("@geladeira:token");
+  if (!token) return true;
+  try {
+    const { data } = await api.post("/auth/refresh", null, {
+      headers: { Authorization: `Bearer ${token}` },
+      timeout: TEMPO_ACORDAR_SERVIDOR,
+    });
+    // Só grava se a pessoa não saiu nem trocou de conta enquanto o servidor respondia.
+    if (data?.token && (await AsyncStorage.getItem("@geladeira:token")) === token) {
+      await AsyncStorage.setItem("@geladeira:token", data.token);
+    }
+    return true;
+  } catch (erro: any) {
+    // Sem rede, servidor dormindo ou ainda sem este endereço (404): segue logado.
+    return erro?.response?.status !== 401;
+  }
+}
+
 /** Dados da conta (e-mail) para a tela de perfil. */
 export async function getConta(): Promise<{ email: string }> {
   if (DEV.MODO_DEMO) {

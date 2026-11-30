@@ -1,11 +1,14 @@
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
-import React, { useState, useMemo } from "react";
-import { View, TextInput, TouchableOpacity, StyleSheet, TextInputProps } from "react-native";
+import React, { forwardRef, useState, useMemo } from "react";
+import { View, TextInput, TouchableOpacity, StyleSheet, TextInputProps, StyleProp, ViewStyle } from "react-native";
 import { Feather } from "@expo/vector-icons";
 
 
-type Props = Omit<TextInputProps, "secureTextEntry"> & {
+type Props = Omit<TextInputProps, "secureTextEntry" | "style"> & {
+  style?: StyleProp<ViewStyle>;
+  /** Algo antes do texto, como um ícone. */
+  inicio?: React.ReactNode;
   value: string;
   onChangeText: (texto: string) => void;
 };
@@ -20,15 +23,17 @@ type Props = Omit<TextInputProps, "secureTextEntry"> & {
  * Começa sempre oculto: a pessoa decide revelar. O contrário exporia a senha
  * para quem estiver olhando a tela por cima do ombro.
  */
-export default function CampoSenha({ style, ...props }: Props) {
+const CampoSenha = forwardRef<React.ComponentRef<typeof TextInput>, Props>(function CampoSenha({ style, inicio, ...props }, ref) {
   const colors = useCores();
   const styles = useMemo(() => criarStyles(colors), [colors]);
   const [visivel, setVisivel] = useState(false);
 
   return (
     <View style={[styles.caixa, style]}>
+      {inicio}
       <TextInput
         style={styles.input}
+        ref={ref}
         placeholderTextColor={colors.textSecondary}
         autoCapitalize="none"
         autoCorrect={false}
@@ -51,7 +56,9 @@ export default function CampoSenha({ style, ...props }: Props) {
       </TouchableOpacity>
     </View>
   );
-}
+});
+
+export default CampoSenha;
 
 const criarStyles = (colors: Cores) => StyleSheet.create({
   caixa: {

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, View } from "react-native";
+import { AppState, Linking, View } from "react-native";
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 import { TemaProvider, useTema } from "./src/theme/tema";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -11,7 +11,7 @@ import NutriLoginScreen from "./src/screens/NutriLoginScreen";
 import NutriPacientesScreen from "./src/screens/NutriPacientesScreen";
 import NutriPacienteScreen from "./src/screens/NutriPacienteScreen";
 import WizardScreen from "./src/screens/WizardScreen";
-import HomeScreen from "./src/screens/HomeScreen";
+import HomeScreen, { refeicoesBase } from "./src/screens/HomeScreen";
 import RefeicaoScreen from "./src/screens/RefeicaoScreen";
 import HistoricoScreen from "./src/screens/HistoricoScreen";
 import PerfilScreen from "./src/screens/PerfilScreen";
@@ -23,7 +23,8 @@ import TreinoScreen from "./src/screens/TreinoScreen";
 import ReceitasScreen from "./src/screens/ReceitasScreen";
 import TransicaoLogo, { TransicaoLogoRef } from "./src/components/TransicaoLogo";
 import { FeedbackProvider } from "./src/components/Feedback";
-import { CHAVE_PAPEL } from "./src/services/nutri";
+import { CHAVE_PAPEL, encerrarSessao } from "./src/services/nutri";
+import { renovarSessao } from "./src/services/api";
 import { sincronizar } from "./src/utils/sincronizacao";
 import { sincronizarCatalogo } from "./src/utils/catalogoServidor";
 import { configurarNotificacoes, reagendarLembretes } from "./src/utils/lembretes";
@@ -73,6 +74,7 @@ function Principal() {
         setInitialRoute("Login");
       } else if (nutri) {
         setInitialRoute("NutriPacientes"); // nutricionista não passa por wizard nem sincroniza diário
+        renovarSessao();
         return;
       } else if (token && !wizardDone) {
         setInitialRoute("Wizard");
@@ -80,12 +82,40 @@ function Principal() {
         setInitialRoute("Home");
       }
       if (token) {
+        // Renova o login em segundo plano; se a sessão já venceu, pede para entrar de novo.
+        renovarSessao().then(async (valida) => {
+          if (valida) return;
+          await encerrarSessao();
+          if (navegacao.isReady()) navegacao.reset({ index: 0, routes: [{ name: "Login" }] } as never);
+        });
         sincronizar(); // segundo plano: reenvia pendências e atualiza o diário
         sincronizarCatalogo(); // alimentos (e seus nutrientes) do banco
       }
     }
     checkStoredSession();
   }, []);
+
+  // Toque numa refeição do widget: geladeira://refeicao/<chave>?f=<fração da meta>
+  async function abrirLink(url: string | null | undefined) {
+    const achado = url?.match(/^geladeira:\/\/refeicao\/([a-z-]+)(?:\?f=([\d.]+))?/);
+    const r = refeicoesBase.find((x) => x.chave === achado?.[1]);
+    if (!r || !navegacao.isReady()) return;
+    // Só para paciente com conta e perfil prontos; senão o app abre normalmente.
+    const [[, token], [, wizard], [, papel]] = await AsyncStorage.multiGet(["@geladeira:token", "@geladeira:wizardDone", CHAVE_PAPEL]);
+    if (!token || !wizard || papel === "nutricionista") return;
+    navegacao.reset({
+      index: 1,
+      routes: [
+        { name: "Home" },
+        { name: "Refeicao", params: { chave: r.chave, nome: r.nome, icone: r.icone, fracaoDaMeta: Number(achado?.[2]) || r.fracaoDaMeta } },
+      ],
+    } as never);
+  }
+
+  useEffect(() => {
+    const assinatura = Linking.addEventListener("url", ({ url }) => { abrirLink(url); });
+    return () => assinatura.remove();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!initialRoute) return null; // splash nativo do Expo continua visível aqui
 
@@ -98,7 +128,10 @@ function Principal() {
         ...(escuro ? DarkTheme : DefaultTheme),
         colors: { ...(escuro ? DarkTheme : DefaultTheme).colors, background: cores.background, card: cores.surface, text: cores.textPrimary, border: cores.border, primary: cores.primary },
       }}
-      onReady={() => { rotaAnterior.current = navegacao.getCurrentRoute()?.name; }}
+      onReady={() => {
+        rotaAnterior.current = navegacao.getCurrentRoute()?.name;
+        Linking.getInitialURL().then(abrirLink); // o app foi aberto pelo widget
+      }}
       onStateChange={() => {
         // Toca a transição com o símbolo a cada troca de tela (ir ou voltar).
         const atual = navegacao.getCurrentRoute()?.name;

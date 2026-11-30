@@ -25,7 +25,7 @@ export const DEV = {
    *  false → comportamento real: o card só aparece quando a API responde 429
    *          (limite diário atingido).
    */
-  FORCAR_PAYWALL: true,
+  FORCAR_PAYWALL: __DEV__,
 
   /**
    * Finge o backend de recuperação de senha, para você percorrer as telas
@@ -71,5 +71,5 @@ export const DEV = {
    *
    * ⚠️ Desligue antes de publicar.
    */
-  SIMULAR_SMARTWATCH: true,
+  SIMULAR_SMARTWATCH: __DEV__,
 };

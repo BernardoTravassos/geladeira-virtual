@@ -2,6 +2,7 @@
   "expo": {
     "name": "Geladeira Virtual",
     "slug": "geladeira-virtual",
+    "scheme": "geladeira",
     "version": "0.1.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -10,6 +11,7 @@
     },
     "ios": {
       "supportsTablet": false,
+      "bundleIdentifier": "com.geladeriavirtual.app",
       "infoPlist": {
         "NSCameraUsageDescription": "O Geladeira Virtual usa a câmera nas reuniões por vídeo e para fotografar seus pratos.",
         "NSMicrophoneUsageDescription": "O Geladeira Virtual usa o microfone nas reuniões por vídeo com a nutricionista."
@@ -48,7 +50,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "O Geladeira Virtual usa a câmera para fotografar seus pratos e sua geladeira.",
+          "cameraPermission": "O Geladeira Virtual usa a câmera para fotografar seus pratos e sua geladeira e nas reuniões por vídeo.",
           "photosPermission": "O Geladeira Virtual acessa suas fotos para você anexar o prato."
         }
       ],
@@ -76,13 +78,14 @@
           "widgets": [
             {
               "name": "AguaWidget",
-              "displayName": "Água de hoje",
-              "description": "Mostra a água bebida hoje e deixa adicionar com um toque.",
+              "displayName": "Geladeirinha",
+              "description": "Mostra como está o seu dia e abre atalhos.",
+              "ios": null,
               "android": {
-                "minWidth": 180,
-                "minHeight": 110,
-                "targetCellWidth": 3,
-                "targetCellHeight": 2,
+                "minWidth": 130,
+                "minHeight": 100,
+                "targetCellWidth": 2,
+                "targetCellHeight": 1,
                 "initialLayout": "./src/widgets/AguaWidget.tsx"
               }
             }

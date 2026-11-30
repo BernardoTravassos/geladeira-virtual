@@ -21,6 +21,7 @@ import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { saveProfile } from "../services/api";
+import Apresentacao from "../components/Apresentacao";
 import BarraTeclado, { ID_BARRA_TECLADO } from "../components/BarraTeclado";
 import { interpretarNumero, type RegraNumero } from "../utils/numeros";
 import {
@@ -185,6 +186,7 @@ export default function WizardScreen({ navigation }: any) {
   const styles = useMemo(() => criarStyles(colors), [colors]);
   const feedback = useFeedback();
   const insets = useSafeAreaInsets();
+  const [apresentando, setApresentando] = useState(true); // abertura antes da primeira pergunta
   const [indice, setIndice] = useState(0);
   const [respostas, setRespostas] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
@@ -321,6 +323,8 @@ export default function WizardScreen({ navigation }: any) {
       setIndice(indice - 1);
     }
   }
+
+  if (apresentando) return <Apresentacao onFim={() => setApresentando(false)} />;
 
   return (
     <KeyboardAvoidingView

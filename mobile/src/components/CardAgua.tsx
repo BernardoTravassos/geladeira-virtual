@@ -10,12 +10,19 @@ import { sombra } from "../theme/colors";
 import { useChaveDoDia } from "../utils/dia";
 import { registrarMetaAgua, reagendarLembretes, registrarGoleAgora } from "../utils/lembretes";
 import { sincronizarWidgetAgua } from "../utils/widgetAgua";
+import BarraVolume from "./BarraVolume";
 
 const AGUA = "#35A7E8";
 const AGUA_ESCURA = "#1C86C6";
 const LARGURA = 104;
 const ALTURA = 148;
 const LARGURA_ONDA = 260;
+const CHAVE_VOLUME = "@geladeira:aguaVolume"; // a última quantidade escolhida
+const ATALHOS = [
+  { nome: "Copo", icone: "🥛", ml: 200 },
+  { nome: "Caneca", icone: "🥤", ml: 300 },
+  { nome: "Garrafa", icone: "🍶", ml: 500 },
+];
 
 type Props = {
   /** Meta de água do dia em ml (calcularMetaAguaMl). */
@@ -73,6 +80,10 @@ export default function CardAgua({ metaMl }: Props) {
   const contador = useRef(new Animated.Value(total)).current;
   const jaCarregou = useRef(false);
   const eraBatida = useRef(false);
+  const [volume, setVolume] = useState(250);
+  useEffect(() => {
+    AsyncStorage.getItem(CHAVE_VOLUME).then((v) => { if (Number(v) > 0) setVolume(Number(v)); }).catch(() => {});
+  }, []);
 
   // Carrega o que foi bebido hoje (e recarrega ao voltar para a tela).
   const carregar = useCallback(() => {
@@ -191,6 +202,10 @@ export default function CardAgua({ metaMl }: Props) {
   }
   const beber = (ml: number) => salvar([...goles, ml]);
   const desfazer = () => salvar(goles.slice(0, -1));
+  function adicionar(ml: number) {
+    beber(ml);
+    AsyncStorage.setItem(CHAVE_VOLUME, String(ml)).catch(() => {});
+  }
 
   const alturaAgua = nivel.interpolate({ inputRange: [0, 1], outputRange: [0, ALTURA - 6] });
   const falta = Math.max(meta - total, 0);
@@ -275,16 +290,33 @@ export default function CardAgua({ metaMl }: Props) {
         </View>
       </View>
 
+      {/* Escolhe a quantidade na barra e confirma */}
+      <View style={styles.escolha}>
+        <View style={styles.escolhaTopo}>
+          <Text style={styles.escolhaTxt}>Quanto você bebeu?</Text>
+          <Text style={styles.escolhaValor}>{volume} ml</Text>
+        </View>
+        <BarraVolume valor={volume} onMudar={setVolume} />
+        <View style={styles.atalhos}>
+          {ATALHOS.map((a) => (
+            <TouchableOpacity
+              key={a.ml}
+              style={[styles.atalho, volume === a.ml && styles.atalhoAtivo]}
+              onPress={() => setVolume(a.ml)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: volume === a.ml }}
+              accessibilityLabel={`${a.nome}, ${a.ml} mililitros`}
+            >
+              <Text style={styles.atalhoTxt}>{a.icone} {a.nome}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
       <View style={styles.botoes}>
-        <TouchableOpacity style={styles.principal} activeOpacity={0.85} onPress={() => beber(250)} accessibilityLabel="Beber um copo de 250 mililitros">
-          <Feather name="plus" size={16} color="#fff" />
-          <Text style={styles.principalTxt}>Copo 250 ml</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.chip} onPress={() => beber(500)} accessibilityLabel="Beber 500 mililitros">
-          <Text style={styles.chipTxt}>+500</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.chip} onPress={() => beber(100)} accessibilityLabel="Beber 100 mililitros">
-          <Text style={styles.chipTxt}>+100</Text>
+        <TouchableOpacity style={styles.principal} activeOpacity={0.85} onPress={() => adicionar(volume)} accessibilityRole="button">
+          <Feather name="plus" size={18} color="#fff" />
+          <Text style={styles.principalTxt}>Adicionar {volume} ml</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.chip, goles.length === 0 && { opacity: 0.35 }]}
@@ -292,7 +324,7 @@ export default function CardAgua({ metaMl }: Props) {
           onPress={desfazer}
           accessibilityLabel="Desfazer o último"
         >
-          <Feather name="rotate-ccw" size={14} color={colors.textSecondary} />
+          <Feather name="rotate-ccw" size={18} color={colors.textSecondary} />
         </TouchableOpacity>
       </View>
       <Text style={styles.nota}>Meta calculada pelo seu peso e nível de atividade.</Text>
@@ -336,10 +368,17 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   sub: { fontSize: 12, color: colors.textSecondary },
   msg: { fontSize: 13, color: colors.textPrimary, marginTop: 8, lineHeight: 18 },
   msgBatida: { color: colors.sucessoTexto, fontWeight: "700" },
-  botoes: { flexDirection: "row", alignItems: "center", gap: 8 },
-  principal: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 44, borderRadius: 12, backgroundColor: AGUA_ESCURA },
-  principalTxt: { color: "#fff", fontWeight: "700", fontSize: 14 },
-  chip: { minWidth: 44, height: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.aguaChip, alignItems: "center", justifyContent: "center" },
-  chipTxt: { color: AGUA_ESCURA, fontWeight: "700", fontSize: 13 },
+  escolha: { gap: 10 },
+  escolhaTopo: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+  escolhaTxt: { fontSize: 13, color: colors.textSecondary },
+  escolhaValor: { fontSize: 20, fontWeight: "800", color: AGUA_ESCURA },
+  atalhos: { flexDirection: "row", gap: 8 },
+  atalho: { flex: 1, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: "transparent", backgroundColor: colors.aguaChip, alignItems: "center", justifyContent: "center" },
+  atalhoAtivo: { borderColor: AGUA },
+  atalhoTxt: { fontSize: 12, fontWeight: "700", color: colors.textPrimary },
+  botoes: { flexDirection: "row", alignItems: "center", gap: 10 },
+  principal: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 52, borderRadius: 26, backgroundColor: AGUA_ESCURA, borderBottomWidth: 4, borderBottomColor: "#12699B" },
+  principalTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  chip: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.aguaChip, alignItems: "center", justifyContent: "center" },
   nota: { fontSize: 11, color: colors.textSecondary, marginTop: -4 },
 });

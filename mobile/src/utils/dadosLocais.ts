@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const CHAVE_CONTA = "@geladeira:contaAtual";
+/** E-mail da última conta que entrou neste celular (continua guardado depois de sair). */
+export const CHAVE_CONTA = "@geladeira:contaAtual";
 const PREFIXOS = ["@geladeira:refeicoes:", "@geladeira:agua:", "@geladeira:treinos:"];
 const CHAVES_FIXAS = ["@geladeira:perfilDemo", "@geladeira:pendentes", "@geladeira:vinculoNutri", "@geladeira:planoNutri"];
 
