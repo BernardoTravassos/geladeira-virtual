@@ -3,11 +3,11 @@ import type { Cores } from "../theme/colors";
 import React, { forwardRef, useImperativeHandle, useRef, useState, useMemo } from "react";
 import { Animated, Easing, StyleSheet } from "react-native";
 
-import Logo from "./Logo";
+import Logo, { PE_DA_FOLHA } from "./Logo";
 
 export type TransicaoLogoRef = { tocar: () => void };
 
-const TAMANHO = 132;
+const TAMANHO = 176;
 const ENTRAR = 150; // o verde cobre a tela
 const SEGURAR = 330; // o símbolo aparece
 const SAIR = 280; // revela a tela nova
@@ -80,10 +80,10 @@ const TransicaoLogo = forwardRef<TransicaoLogoRef>(function TransicaoLogo(_, ref
           style={[
             StyleSheet.absoluteFill,
             {
+              transformOrigin: PE_DA_FOLHA,
               opacity: folha.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: "clamp" }),
               transform: [
-                { translateY: folha.interpolate({ inputRange: [0, 1], outputRange: [TAMANHO * 0.12, 0] }) },
-                { scale: folha.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) },
+                                { scale: folha.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) },
                 { rotate: folha.interpolate({ inputRange: [0, 1], outputRange: ["-35deg", "0deg"] }) },
               ],
             },

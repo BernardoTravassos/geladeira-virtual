@@ -60,21 +60,26 @@ const AguaWidget = (props: PropsWidget) => {
     : humor === "sede" ? "Tô com sede!"
     : humor === "festa" ? "Dia perfeito! 🎉"
     : "Tudo em dia!";
-  const cor = humor === "triste" ? "#5566C9" : humor === "sede" ? "#1B8DC4" : humor === "festa" ? "#EF6C2F" : "#2F8F57";
+  // O céu acompanha o relógio, como num widget de clima: manhã, pôr do sol à tarde e noite estrelada.
+  // As imagens saem de scripts/gerar-imagens.js; o Android redesenha o widget a cada 30 minutos.
+  const periodo = minutos >= 5 * 60 && minutos < 12 * 60 ? "manha" : minutos >= 12 * 60 && minutos < 18 * 60 + 30 ? "tarde" : "noite";
+  const corDeFundo = periodo === "manha" ? "#8FD2FF" : periodo === "tarde" ? "#B04F70" : "#16245A";
+  const corDoTexto = periodo === "manha" ? "#10314A" : "#FFFFFF";
 
   return (
     // O widget inteiro é um botão que abre o painel com os atalhos.
     <Button
       {...({ target: "geladeirapainel://abrir" } as object)}
-      colors={{ containerColor: cor }}
+      colors={{ containerColor: corDeFundo }}
       modifiers={[fillMaxSize(), cornerRadius(28)]}
     >
       <Box contentAlignment="bottomCenter" modifiers={[fillMaxSize()]}>
+        <Image source={{ uri: `ceu_${periodo}` }} contentDescription={null} contentScale="crop" modifiers={[fillMaxSize(), cornerRadius(28)]} />
         <Image source={{ uri: `mascote_${humor}` }} contentDescription={null} modifiers={[size(104, 64)]} />
         <Column horizontalAlignment="center" modifiers={[fillMaxSize()]}>
           <Spacer modifiers={[height(6)]} />
           <Row verticalAlignment="center">
-            <Text color="#FFFFFF" style={{ fontSize: 20, fontWeight: "bold" }}>{`🔥 ${sequencia}${humor === "triste" ? " ❗" : ""}`}</Text>
+            <Text color={corDoTexto} style={{ fontSize: 20, fontWeight: "bold" }}>{`🔥 ${sequencia}${humor === "triste" ? " ❗" : ""}`}</Text>
           </Row>
           <Text color="#FFFFFF" maxLines={1} style={{ fontSize: 13 }}>{frase}</Text>
         </Column>

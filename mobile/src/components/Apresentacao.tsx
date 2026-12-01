@@ -2,14 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Logo from "./Logo";
+import Logo, { CENTRO_DA_FOLHA } from "./Logo";
 import { InteriorGeladeira, PortaDentro, PortaFrente } from "./GeladeiraAberta";
 
 const VERDE = "#1F5D3A";
 const VERDE_FUNDO = "#123D26";
 const CREME = "#FAF9F4";
 const LARANJA = "#FF7A45";
-const TAM = 300; // lado do quadro da geladeira; o desenho usa a mesma grade 100×100 do Logo
+const TAM = 300; // lado do quadro: o mascote e a geladeira aberta usam a mesma grade 100×100
 const u = TAM / 100;
 const ABERTURA = 118; // quanto a porta gira, em graus
 
@@ -28,11 +28,34 @@ const PASSOS: { icone: keyof typeof Feather.glyphMap; titulo: string; texto: str
   { icone: "target", titulo: "Agora é sobre você", texto: "Responda algumas perguntas para montarmos as suas metas." },
 ];
 
+/**
+ * Trajetória de uma folha solta da árvore, em quadros: ela plana de um lado para o outro, quase para
+ * (e até sobe um pouco) nas pontas de cada balanço, inclina para o lado em que vai e vira no ar
+ * mostrando a face. Tudo perde força até ela pousar, parada, no lugar.
+ */
+const QUEDA_FOLHA = (() => {
+  const N = 90;
+  const passos = Array.from({ length: N + 1 }, (_, i) => i / N);
+  const balancos = 2.5; // idas e voltas
+  const fase = (t: number) => Math.PI * 2 * balancos * t;
+  const forca = (t: number) => Math.pow(1 - t, 0.75); // vai se acalmando
+  return {
+    passos,
+    // fração da altura da tela (negativo = acima do lugar de pouso)
+    altura: passos.map((t) => -0.68 * Math.pow(1 - t, 1.2) - 0.035 * forca(t) * Math.sin(fase(t)) ** 2),
+    lado: passos.map((t) => 105 * forca(t) * Math.sin(fase(t))),
+    giro: passos.map((t) => `${(-42 * forca(t) * Math.sin(fase(t))).toFixed(2)}deg`),
+    vira: passos.map((t) => `${(62 * forca(t) * Math.sin(fase(t) * 0.5 + 0.9)).toFixed(2)}deg`),
+    deita: passos.map((t) => `${(48 * forca(t) * Math.cos(fase(t)) ** 2).toFixed(2)}deg`),
+  };
+})();
+
 type Props = { onFim: () => void };
 
 /**
  * Abertura de quem entra pela primeira vez, antes das perguntas:
- * frases → a geladeira cai → a folha pousa nela → a porta abre → "entramos" na geladeira → recados.
+ * frases → o mascote cai → as folhas pousam na cabeça → ele vira a geladeira → a porta abre →
+ * "entramos" na geladeira → recados.
  */
 export default function Apresentacao({ onFim }: Props) {
   const insets = useSafeAreaInsets();
@@ -45,6 +68,7 @@ export default function Apresentacao({ onFim }: Props) {
   const queda = useRef(new Animated.Value(0)).current;
   const amassa = useRef(new Animated.Value(0)).current;
   const folha = useRef(new Animated.Value(0)).current;
+  const troca = useRef(new Animated.Value(0)).current;
   const porta = useRef(new Animated.Value(0)).current;
   const zoom = useRef(new Animated.Value(0)).current;
   const entrada = useRef(new Animated.Value(0)).current;
@@ -79,15 +103,19 @@ export default function Apresentacao({ onFim }: Props) {
       // Bate no "chão": achata e volta.
       Animated.timing(amassa, { toValue: 1, duration: 110, useNativeDriver: true }),
       Animated.spring(amassa, { toValue: 0, friction: 4, tension: 120, useNativeDriver: true }),
-      Animated.timing(folha, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.delay(350),
+      // Linear: o ritmo (acelerar, planar, assentar) já está desenhado na trajetória.
+      Animated.timing(folha, { toValue: 1, duration: 4200, easing: Easing.linear, useNativeDriver: true }),
+      Animated.delay(500),
+      // O personagem dá lugar à geladeira de frente, que se abre.
+      Animated.timing(troca, { toValue: 1, duration: 450, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.delay(300),
       Animated.timing(porta, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
       Animated.delay(1100), // tempo de ver a geladeira cheia
       Animated.timing(zoom, { toValue: 1, duration: 1100, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
     ]);
     a.start(({ finished }) => { if (finished) setCena("passos"); });
     return () => a.stop();
-  }, [cena, queda, amassa, folha, porta, zoom]);
+  }, [cena, queda, amassa, folha, troca, porta, zoom]);
 
   // 3) Cada recado entra suavemente.
   useEffect(() => {
@@ -133,42 +161,65 @@ export default function Apresentacao({ onFim }: Props) {
             ],
           }}
         >
-          <InteriorGeladeira tamanho={TAM} />
-
-          {/* A porta gira presa na lateral esquerda */}
           <Animated.View
-            style={[
-              styles.porta,
-              {
-                transform: [
-                  { perspective: 900 },
-                  { rotateY: porta.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `-${ABERTURA}deg`] }) },
-                ],
-              },
-            ]}
+            style={[StyleSheet.absoluteFill, { opacity: troca.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) }]}
           >
-            <PortaFrente largura={56 * u} altura={70 * u} />
-            {/* Passou de 90°: passa a mostrar o lado de dentro */}
-            <Animated.View
-              style={[
-                StyleSheet.absoluteFill,
-                { opacity: porta.interpolate({ inputRange: [0, 90 / ABERTURA - 0.001, 90 / ABERTURA, 1], outputRange: [0, 0, 1, 1] }) },
-              ]}
-            >
-              <PortaDentro largura={56 * u} altura={70 * u} />
-            </Animated.View>
+            <Logo tamanho={TAM} parte="corpo" />
           </Animated.View>
 
-          {/* A folha cai devagar, balançando como se viesse de uma árvore */}
           <Animated.View
             style={[
               StyleSheet.absoluteFill,
               {
-                opacity: folha.interpolate({ inputRange: [0, 0.08], outputRange: [0, 1], extrapolate: "clamp" }),
+                opacity: troca.interpolate({ inputRange: [0.25, 0.85], outputRange: [0, 1], extrapolate: "clamp" }),
+                transform: [{ scale: troca.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.9, 1.04, 1] }) }],
+              },
+            ]}
+          >
+            <InteriorGeladeira tamanho={TAM} />
+
+            {/* A porta gira presa na lateral esquerda */}
+            <Animated.View
+              style={[
+                styles.porta,
+                {
+                  transform: [
+                    { perspective: 900 },
+                    { rotateY: porta.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `-${ABERTURA}deg`] }) },
+                  ],
+                },
+              ]}
+            >
+              <PortaFrente largura={56 * u} altura={70 * u} />
+              {/* Passou de 90°: passa a mostrar o lado de dentro */}
+              <Animated.View
+                style={[
+                  StyleSheet.absoluteFill,
+                  { opacity: porta.interpolate({ inputRange: [0, 90 / ABERTURA - 0.001, 90 / ABERTURA, 1], outputRange: [0, 0, 1, 1] }) },
+                ]}
+              >
+                <PortaDentro largura={56 * u} altura={70 * u} />
+              </Animated.View>
+            </Animated.View>
+
+          </Animated.View>
+
+          {/* A folha cai como de uma árvore, girando em torno dela mesma */}
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                transformOrigin: CENTRO_DA_FOLHA,
+                opacity: folha.interpolate({ inputRange: [0, 0.06], outputRange: [0, 1], extrapolate: "clamp" }),
                 transform: [
-                  { translateY: folha.interpolate({ inputRange: [0, 1], outputRange: [-height * 0.6, 0] }) },
-                  { translateX: folha.interpolate({ inputRange: [0, 0.2, 0.42, 0.64, 0.84, 1], outputRange: [30, -55, 45, -28, 12, 0] }) },
-                  { rotate: folha.interpolate({ inputRange: [0, 0.2, 0.42, 0.64, 0.84, 1], outputRange: ["40deg", "-35deg", "28deg", "-16deg", "7deg", "0deg"] }) },
+                  { perspective: 700 },
+                  // Assenta no topo da geladeira, um pouco mais alto que a cabeça do mascote.
+                  { translateY: troca.interpolate({ inputRange: [0, 1], outputRange: [0, -2.3 * u] }) },
+                  { translateY: folha.interpolate({ inputRange: QUEDA_FOLHA.passos, outputRange: QUEDA_FOLHA.altura.map((v) => v * height) }) },
+                  { translateX: folha.interpolate({ inputRange: QUEDA_FOLHA.passos, outputRange: QUEDA_FOLHA.lado }) },
+                  { rotateZ: folha.interpolate({ inputRange: QUEDA_FOLHA.passos, outputRange: QUEDA_FOLHA.giro }) },
+                  { rotateY: folha.interpolate({ inputRange: QUEDA_FOLHA.passos, outputRange: QUEDA_FOLHA.vira }) },
+                  { rotateX: folha.interpolate({ inputRange: QUEDA_FOLHA.passos, outputRange: QUEDA_FOLHA.deita }) },
                 ],
               },
             ]}

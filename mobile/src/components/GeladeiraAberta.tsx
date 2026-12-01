@@ -1,12 +1,15 @@
 import React from "react";
-import Svg, { Circle, Ellipse, G, Line, Path, Rect } from "react-native-svg";
-import { Gabinete, Rosto, TRACO } from "./Logo";
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 // Desenhos da geladeira cheia, usados pela abertura (components/Apresentacao.tsx).
-// A grade é a 100×100 do Logo. O interior foi desenhado entre x 24–76 e y 24–92 e é ampliado
-// de leve para cobrir o corpo do mascote (x 22–78, y 22–92).
+// A grade é 100×100, a mesma proporção do quadro do mascote. O interior foi desenhado entre
+// x 24–76 e y 24–92 e é ampliado de leve para o gabinete (x 22–78, y 22–92).
+// Cores do mascote: gabinete branco, contorno escuro, puxador cinza e verde nos detalhes.
 
 const CREME = "#FAF9F4";
+const TRACO = "#2B2536";
+const BRANCO = "#F4F1F7";
+const VERDE = "#4CB82C";
 
 type P = { x: number; y: number };
 /** Cada alimento é desenhado "em pé" sobre o ponto (x, y): a base dele encosta na prateleira. */
@@ -162,13 +165,26 @@ const Prateleira = ({ y }: { y: number }) => (
   </G>
 );
 
+/** Pernas escuras e tênis verdes, como no mascote. */
+const Pes = () => (
+  <G>
+    {[37, 63].map((x) => (
+      <G key={x}>
+        <Rect x={x - 3.5} y={88} width={7} height={7} rx={2} fill={TRACO} />
+        <Path d={`M${x - 8} 98 C${x - 8} 93.5 ${x - 4} 92 ${x} 92 C${x + 4} 92 ${x + 8} 93.5 ${x + 8} 98 Z`} fill={VERDE} stroke={TRACO} strokeWidth={0.9} />
+        <Rect x={x - 8.3} y={97} width={16.6} height={2.4} rx={1.2} fill="#FFFFFF" stroke={TRACO} strokeWidth={0.7} />
+        <Path d={`M${x - 2.5} 94 l5 0 M${x - 3} 95.4 l6 0`} stroke="#FFFFFF" strokeWidth={0.7} strokeLinecap="round" />
+      </G>
+    ))}
+  </G>
+);
+
 export function InteriorGeladeira({ tamanho }: { tamanho: number }) {
   return (
     <Svg width={tamanho} height={tamanho} viewBox="0 0 100 100">
-      <Rect x={30} y={87} width={13} height={9} rx={4} fill={TRACO} />
-      <Rect x={57} y={87} width={13} height={9} rx={4} fill={TRACO} />
+      <Pes />
       <G transform="translate(50 92) scale(1.077 1.029) translate(-50 -92)">
-      <Rect x={24} y={24} width={52} height={68} rx={16} fill="#74E6A8" stroke={TRACO} strokeWidth={2.6} />
+      <Rect x={24} y={24} width={52} height={68} rx={16} fill={BRANCO} stroke={TRACO} strokeWidth={2.2} />
       <Rect x={26.5} y={26.5} width={47} height={63} rx={9.5} fill="#EAF8FF" stroke="#B5D9EA" strokeWidth={0.6} />
 
       {/* Congelador */}
@@ -231,12 +247,38 @@ export function InteriorGeladeira({ tamanho }: { tamanho: number }) {
   );
 }
 
-/** Frente da porta: a mesma do mascote. */
+/** Frente da porta, com o rosto do mascote. */
 export function PortaFrente({ largura, altura }: { largura: number; altura: number }) {
   return (
     <Svg width={largura} height={altura} viewBox="22 22 56 70" preserveAspectRatio="none">
-      <Gabinete />
-      <Rosto />
+      <Defs>
+        <LinearGradient id="porta" x1="0" y1="0" x2="1" y2="0.35">
+          <Stop offset="0" stopColor="#CFC9E6" />
+          <Stop offset="0.16" stopColor="#FFFFFF" />
+          <Stop offset="0.75" stopColor="#F4F1F7" />
+          <Stop offset="1" stopColor="#D9D3E2" />
+        </LinearGradient>
+      </Defs>
+      <Rect x={22.6} y={22.6} width={54.8} height={68.8} rx={12} fill="url(#porta)" stroke={TRACO} strokeWidth={1.6} />
+      <Path d="M23 58 Q50 61.5 77 58" stroke={TRACO} strokeWidth={1.3} fill="none" />
+      <Rect x={28} y={42} width={3.2} height={13} rx={1.6} fill="#8A8496" stroke={TRACO} strokeWidth={0.7} />
+      <Rect x={28} y={63} width={3.2} height={17} rx={1.6} fill="#8A8496" stroke={TRACO} strokeWidth={0.7} />
+      {/* Rosto */}
+      <Path d="M36.5 32.5 Q41 28.8 45.5 31.5 M56.5 31.5 Q61 28.8 65.5 32.5" stroke="#1B1620" strokeWidth={1.7} strokeLinecap="round" fill="none" />
+      {[41.5, 60.5].map((x) => (
+        <G key={x}>
+          <Ellipse cx={x} cy={40} rx={4.4} ry={5.4} fill="#2A1710" />
+          <Circle cx={x + 1.4} cy={37.8} r={1.7} fill="#FFFFFF" />
+          <Circle cx={x - 1.4} cy={42.4} r={0.7} fill="#FFFFFF" />
+        </G>
+      ))}
+      <Ellipse cx={35.8} cy={47.5} rx={4} ry={2.4} fill="#FF8A8A" fillOpacity={0.45} />
+      <Ellipse cx={66.5} cy={47.5} rx={4} ry={2.4} fill="#FF8A8A" fillOpacity={0.45} />
+      <Path d="M43.5 46.5 Q51 49 58.5 46.5 Q57.5 55.5 51 55.5 Q44.5 55.5 43.5 46.5 Z" fill="#4A1018" stroke="#1B1620" strokeWidth={0.9} strokeLinejoin="round" />
+      <Path d="M46.5 53 Q51 49.5 55.5 53 Q51 57 46.5 53 Z" fill="#F2555F" />
+      {/* Folhinha na porta */}
+      <Path d="M60.5 74 C60.5 67 64 64.5 70.5 64.5 C71 71 67 75.5 60.5 74 Z" fill={VERDE} stroke="#1F7220" strokeWidth={0.6} />
+      <Path d="M60 75.5 Q64 71 68 67.5" stroke="#E9FFC9" strokeWidth={0.7} fill="none" strokeLinecap="round" />
     </Svg>
   );
 }
