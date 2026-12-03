@@ -76,9 +76,15 @@ export default function BarraInferior({ ativa, onCamera }: Props) {
         accessibilityState={{ selected: ligada }}
         accessibilityLabel={item.rotulo}
       >
-        <View style={[styles.bolha, ligada && styles.bolhaLigada]}>
-          <Icone chave={item.chave} cor={cor} />
-        </View>
+        {ligada ? (
+          <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bolha}>
+            <Icone chave={item.chave} cor="#fff" />
+          </LinearGradient>
+        ) : (
+          <View style={styles.bolha}>
+            <Icone chave={item.chave} cor={cor} />
+          </View>
+        )}
         <Text style={[styles.rotulo, ligada && styles.rotuloLigado]}>{item.rotulo}</Text>
       </TouchableOpacity>
     );
@@ -117,12 +123,10 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     width: "100%",
     height: 70,
     backgroundColor: colors.surface,
-    borderRadius: 30,
+    borderRadius: 35,
     paddingHorizontal: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: "#1F5D3A",
-    shadowOpacity: 0.18,
+    shadowColor: "#0A9E6B",
+    shadowOpacity: 0.25,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 12,
@@ -143,7 +147,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     justifyContent: "center",
     borderWidth: 5,
     borderColor: colors.background,
-    shadowColor: "#F2622B",
+    shadowColor: "#FF5C7A",
     shadowOpacity: 0.5,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },

@@ -73,16 +73,27 @@ class PainelActivity : Activity() {
     return s
   }
 
+  private val outros = listOf("DiaWidget", "KcalWidget", "RefeicoesWidget", "AguaMiniWidget", "TreinoWidget", "SugestaoWidget", "SequenciaWidget")
+
   private fun salvar(s: JSONObject) {
-    prefs.edit().putString(chave, s.toString()).commit()
-    // Pede ao Android para redesenhar o widget com os números novos.
-    val provedor = ComponentName(packageName, "$packageName.AguaWidgetProvider")
-    val ids = AppWidgetManager.getInstance(this).getAppWidgetIds(provedor)
-    sendBroadcast(
-      Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-        .setComponent(provedor)
-        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-    )
+    // Os outros widgets mostram os mesmos números; `ops` só vale no widget principal.
+    val copia = JSONObject(s.toString()).put("ops", JSONArray())
+    prefs.edit().apply {
+      putString(chave, s.toString())
+      outros.forEach { putString("__expo_widgets_${it}_props", copia.toString()) }
+    }.commit()
+    // Pede ao Android para redesenhar os widgets com os números novos.
+    val manager = AppWidgetManager.getInstance(this)
+    for (nome in listOf("AguaWidget") + outros) {
+      val provedor = ComponentName(packageName, "$packageName.${nome}Provider")
+      val ids = manager.getAppWidgetIds(provedor)
+      if (ids.isEmpty()) continue
+      sendBroadcast(
+        Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+          .setComponent(provedor)
+          .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+      )
+    }
   }
 
   private fun beber(ml: Int) {

@@ -13,6 +13,7 @@ export type RefeicaoWidget = { c: string; f: number; ok: boolean };
  *   meta     meta de água do dia, em ml
  *   seq      dias seguidos com refeição registrada, contados até `seqDia`
  *   kcal, metaKcal, refs   calorias e refeições de hoje, como o app mandou
+ *   treinos  quantos treinos foram registrados em `dia`
  */
 export type PropsWidget = {
   meta: number;
@@ -25,6 +26,7 @@ export type PropsWidget = {
   kcal?: number;
   metaKcal?: number;
   refs?: RefeicaoWidget[];
+  treinos?: number;
 };
 
 const AguaWidget = (props: PropsWidget) => {

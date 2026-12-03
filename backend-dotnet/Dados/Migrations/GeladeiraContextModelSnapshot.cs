@@ -469,6 +469,28 @@ namespace GeladeiraVirtual.Api.Dados.Migrations
                     b.ToTable("planos_paciente", (string)null);
                 });
 
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.RecompensaResgatada", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<int>("Marco")
+                        .HasColumnType("integer")
+                        .HasColumnName("marco");
+
+                    b.Property<DateTime>("ResgatadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("resgatado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("UsuarioId", "Marco")
+                        .HasName("recompensas_resgatadas_pkey");
+
+                    b.ToTable("recompensas_resgatadas", (string)null);
+                });
+
             modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.RegistroDia", b =>
                 {
                     b.Property<Guid>("Id")
@@ -709,6 +731,18 @@ namespace GeladeiraVirtual.Api.Dados.Migrations
                         .IsRequired();
 
                     b.Navigation("Paciente");
+                });
+
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.RecompensaResgatada", b =>
+                {
+                    b.HasOne("GeladeiraVirtual.Api.Dados.Entidades.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("recompensas_resgatadas_usuario_id_fkey");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.RegistroDia", b =>

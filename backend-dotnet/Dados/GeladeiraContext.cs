@@ -36,6 +36,8 @@ public partial class GeladeiraContext : DbContext
 
     public virtual DbSet<PlanoPaciente> Planos { get; set; }
 
+    public virtual DbSet<RecompensaResgatada> Recompensas { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Assinatura>(entity =>
@@ -237,6 +239,23 @@ public partial class GeladeiraContext : DbContext
                 .HasForeignKey(d => d.UsuarioId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("registros_dia_usuario_id_fkey");
+        });
+
+        modelBuilder.Entity<RecompensaResgatada>(entity =>
+        {
+            entity.ToTable("recompensas_resgatadas");
+            entity.HasKey(e => new { e.UsuarioId, e.Marco }).HasName("recompensas_resgatadas_pkey");
+            entity.Property(e => e.UsuarioId).HasColumnName("usuario_id");
+            entity.Property(e => e.Marco).HasColumnName("marco");
+            entity.Property(e => e.ResgatadoEm)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("resgatado_em");
+
+            entity.HasOne(d => d.Usuario).WithMany()
+                .HasForeignKey(d => d.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("recompensas_resgatadas_usuario_id_fkey");
         });
 
         modelBuilder.Entity<Micronutriente>(e =>

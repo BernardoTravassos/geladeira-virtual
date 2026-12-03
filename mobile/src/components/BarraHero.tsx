@@ -54,8 +54,8 @@ export default function BarraHero({ atual, meta, atraso = 0 }: Props) {
 }
 
 const criarStyles = (colors: Cores) => StyleSheet.create({
-  trilha: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.18)", overflow: "hidden", flexDirection: "row" },
-  menta: { height: "100%", borderRadius: 3, backgroundColor: "#7EE0B5" },
+  trilha: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.28)", overflow: "hidden", flexDirection: "row" },
+  menta: { height: "100%", borderRadius: 3, backgroundColor: "#FFFFFF" },
   semBorda: { borderTopRightRadius: 0, borderBottomRightRadius: 0 },
-  excesso: { height: "100%", backgroundColor: "#FF9A9A" },
+  excesso: { height: "100%", backgroundColor: "#FFD2A8" },
 });

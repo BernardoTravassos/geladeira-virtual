@@ -13,6 +13,9 @@ import BarraInferior from "../components/BarraInferior";
 import AnelProgresso from "../components/AnelProgresso";
 import NumeroAnimado from "../components/NumeroAnimado";
 import BarraHero from "../components/BarraHero";
+import FundoVivo from "../components/FundoVivo";
+import Aparecer from "../components/Aparecer";
+import Toque from "../components/Toque";
 
 // A transição com o símbolo cobre a tela por ~0,5 s: o preenchimento começa quando ela sai.
 const ATRASO_ENTRADA = 450;
@@ -234,6 +237,7 @@ export default function HomeScreen({ navigation, route }: any) {
 
   return (
     <View style={styles.screen}>
+      <FundoVivo />
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           {/* Círculos decorativos, só para dar profundidade ao fundo */}
@@ -259,7 +263,7 @@ export default function HomeScreen({ navigation, route }: any) {
           </View>
 
           <View style={styles.heroCorpo}>
-            <AnelProgresso tamanho={156} espessura={14} progresso={progressoCalorias} cor={passou ? "#FFB38F" : "#7EE0B5"} atraso={ATRASO_ENTRADA}>
+            <AnelProgresso tamanho={156} espessura={14} progresso={progressoCalorias} cor={passou ? "#FFD2A8" : "#FFFFFF"} atraso={ATRASO_ENTRADA}>
               <NumeroAnimado style={styles.anelValor} valor={passou ? consumidas - metas.calorias : restantes} atraso={ATRASO_ENTRADA} />
               <Text style={styles.anelRotulo}>{passou ? "kcal acima da meta" : "kcal restantes"}</Text>
             </AnelProgresso>
@@ -284,10 +288,11 @@ export default function HomeScreen({ navigation, route }: any) {
           </View>
         </LinearGradient>
 
-        <TouchableOpacity activeOpacity={0.9} onPress={handleGerarCardapio}>
-          <LinearGradient colors={degrade.acento} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ctaCard, sombra]}>
+        <Aparecer ordem={0}>
+        <Toque onPress={handleGerarCardapio} escala={0.975} accessibilityRole="button" accessibilityLabel="Tirar foto da geladeira">
+          <LinearGradient colors={degrade.acento} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ctaCard, styles.ctaSombra]}>
             <View style={styles.ctaIcon}>
-              <Feather name="camera" size={22} color="#F2622B" />
+              <Feather name="camera" size={22} color="#FF5C7A" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.ctaTitle}>Tirar foto da geladeira</Text>
@@ -295,10 +300,12 @@ export default function HomeScreen({ navigation, route }: any) {
             </View>
             <Feather name="arrow-right" size={20} color="#fff" />
           </LinearGradient>
-        </TouchableOpacity>
+        </Toque>
+        </Aparecer>
 
         {/* Cardápio de hoje */}
         {cardapioGeradoHoje ? null : (
+          <Aparecer ordem={1}>
           <View style={styles.emptyCard}>
             <Feather name="camera" size={22} color={colors.primary} />
             <Text style={styles.emptyTitle}>Seu cardápio de hoje ainda não foi gerado</Text>
@@ -306,13 +313,17 @@ export default function HomeScreen({ navigation, route }: any) {
               Tire uma foto da geladeira e sugerimos refeições com o que você já tem em casa.
             </Text>
           </View>
+          </Aparecer>
         )}
 
         {/* Refeições do dia: o que comer (plano) e o que já foi comido (registro), numa lista só */}
+        <Aparecer ordem={2}>
         <View>
           <Text style={styles.sectionTitle}>Refeições do dia</Text>
           {vinculo && plano.length > 0 && <Text style={styles.planoSub}>Seguindo o plano de {vinculo.nutricionista.nome}</Text>}
         </View>
+        </Aparecer>
+        <Aparecer ordem={3}>
         <View style={styles.card}>
           {refeicoesDoDia.map((r, i) => {
             const pr = planoPorChave[r.chave];
@@ -373,6 +384,7 @@ export default function HomeScreen({ navigation, route }: any) {
             );
           })}
         </View>
+        </Aparecer>
         {avisoAjuste && (
           <View style={styles.avisoAjuste} accessibilityRole="alert">
             <Feather name="sliders" size={14} color={colors.primary} />
@@ -381,7 +393,7 @@ export default function HomeScreen({ navigation, route }: any) {
         )}
 
         {/* Hidratação */}
-        <CardAgua metaMl={calcularMetaAguaMl(perfil)} />
+        <Aparecer ordem={4}><CardAgua metaMl={calcularMetaAguaMl(perfil)} /></Aparecer>
 
 
         {/* Orientação do nutricionista (mock) */}
@@ -496,13 +508,13 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     paddingTop: 54,
     paddingHorizontal: 20,
     paddingBottom: 26,
-    borderBottomLeftRadius: 34,
-    borderBottomRightRadius: 34,
+    borderBottomLeftRadius: 44,
+    borderBottomRightRadius: 44,
     overflow: "hidden",
     gap: 22,
   },
-  decoracao1: { position: "absolute", width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.06)", top: -70, right: -60 },
-  decoracao2: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: "rgba(255,255,255,0.05)", bottom: -50, left: -40 },
+  decoracao1: { position: "absolute", width: 240, height: 240, borderRadius: 120, backgroundColor: "rgba(255,255,255,0.14)", top: -70, right: -60 },
+  decoracao2: { position: "absolute", width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.10)", bottom: -50, left: -40 },
   heroTopo: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   heroMarca: { flexDirection: "row", alignItems: "center", gap: 10 },
   heroBotao: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
@@ -528,9 +540,10 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  ctaSombra: { shadowColor: "#FF5C7A", shadowOpacity: 0.4, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
   ctaCard: {
-    borderRadius: 20,
-    padding: 16,
+    borderRadius: 26,
+    padding: 18,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -547,10 +560,9 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   ctaSubtitle: { color: "rgba(255,255,255,0.9)", fontSize: 12, marginTop: 2 },
   card: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 20,
-    padding: 16,
+    borderRadius: 28,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
     ...sombra,
   },
   cardHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -591,7 +603,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   },
   emptyTitle: { fontSize: 14, fontWeight: "700", color: colors.textPrimary, textAlign: "center" },
   emptyText: { fontSize: 12, color: colors.textSecondary, textAlign: "center", lineHeight: 17 },
-  sectionTitle: { fontSize: 18, fontWeight: "800", color: colors.textPrimary, marginTop: 6 },
+  sectionTitle: { fontSize: 20, fontWeight: "800", letterSpacing: -0.3, color: colors.textPrimary, marginTop: 6 },
   sectionHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -617,10 +629,10 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  mealIconGrande: { width: 42, height: 42, borderRadius: 14 },
+  mealIconGrande: { width: 46, height: 46, borderRadius: 16 },
   mealRowName: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
   mealRowInfo: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  chip: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 12 },
   chipDone: { backgroundColor: colors.verdeSuave },
   chipPending: { backgroundColor: colors.fundoSuave },
   chipText: { fontSize: 10, fontWeight: "600" },

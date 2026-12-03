@@ -429,6 +429,18 @@ export default function PerfilScreen({ navigation }: any) {
             <Text style={styles.secao}>Meu nutricionista</Text>
             <CardMeuNutricionista />
 
+            <Text style={styles.secao}>Recompensas</Text>
+            <View style={styles.card}>
+              <TouchableOpacity style={styles.linha} activeOpacity={0.7} onPress={() => navigation.navigate("Recompensas")} accessibilityRole="button">
+                <View style={styles.icone}><Feather name="award" size={16} color={colors.primary} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.valor}>Suas recompensas</Text>
+                  <Text style={styles.rotulo}>Selos por 7, 30, 90 e 365 dias seguidos</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
             <Text style={styles.secao}>Notificações</Text>
             <View style={styles.card}>
               <TouchableOpacity style={styles.linha} activeOpacity={0.7} onPress={() => navigation.navigate("Lembretes")} accessibilityRole="button">

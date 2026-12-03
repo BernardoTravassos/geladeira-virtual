@@ -88,6 +88,98 @@
                 "targetCellHeight": 1,
                 "initialLayout": "./src/widgets/AguaWidget.tsx"
               }
+            },
+            {
+              "name": "DiaWidget",
+              "displayName": "Geladeirinha – seu dia",
+              "description": "Cumprimento do horário, calorias, refeições, treinos e água.",
+              "ios": null,
+              "android": {
+                "minWidth": 166,
+                "minHeight": 250,
+                "targetCellWidth": 3,
+                "targetCellHeight": 4,
+                "initialLayout": "./src/widgets/DiaWidget.tsx",
+                "resizeMode": "none"
+              }
+            },
+            {
+              "name": "KcalWidget",
+              "displayName": "Geladeirinha – calorias",
+              "description": "Calorias de hoje e a meta.",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 70,
+                "targetCellWidth": 3,
+                "targetCellHeight": 1,
+                "initialLayout": "./src/widgets/KcalWidget.tsx"
+              }
+            },
+            {
+              "name": "RefeicoesWidget",
+              "displayName": "Geladeirinha – refeições",
+              "description": "Quantas refeições você já fez hoje.",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 70,
+                "targetCellWidth": 3,
+                "targetCellHeight": 1,
+                "initialLayout": "./src/widgets/RefeicoesWidget.tsx"
+              }
+            },
+            {
+              "name": "AguaMiniWidget",
+              "displayName": "Geladeirinha – água",
+              "description": "Água de hoje e a meta.",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 70,
+                "targetCellWidth": 3,
+                "targetCellHeight": 1,
+                "initialLayout": "./src/widgets/AguaMiniWidget.tsx"
+              }
+            },
+            {
+              "name": "TreinoWidget",
+              "displayName": "Geladeirinha – treino",
+              "description": "Treinos concluídos hoje.",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 100,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/TreinoWidget.tsx"
+              }
+            },
+            {
+              "name": "SugestaoWidget",
+              "displayName": "Geladeirinha – sugestão",
+              "description": "Uma receita para hoje.",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 100,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/SugestaoWidget.tsx"
+              }
+            },
+            {
+              "name": "SequenciaWidget",
+              "displayName": "Geladeirinha – sequência",
+              "description": "Dias seguidos registrando refeições.",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 100,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/SequenciaWidget.tsx"
+              }
             }
           ]
         }

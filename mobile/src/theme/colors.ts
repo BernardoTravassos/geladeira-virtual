@@ -33,17 +33,17 @@ export type Cores = {
 };
 
 export const coresClaras: Cores = {
-  primary: "#1F5D3A",      // verde-floresta principal
-  primaryLight: "#3E8E5F", // verde de apoio
-  accent: "#FF7A45",       // laranja quente — contraste para CTAs e destaques
-  background: "#FAF9F4",   // off-white quente, fundo padrão
+  primary: "#0A9E6B",      // verde-esmeralda vivo
+  primaryLight: "#19C98B", // verde-menta de apoio
+  accent: "#FF6B5B",       // coral vibrante: CTAs e destaques
+  background: "#F3FBF8",   // branco com um toque de menta
   surface: "#FFFFFF",      // cards, folhas de conteúdo
-  textPrimary: "#1B1B1B",
-  textSecondary: "#6B6B6B",
-  border: "#E7E3D8",
-  botao: "#1F5D3A",
-  textoSobreMarca: "#FAF9F4",
-  verdeSuave: "#EAF3E4",
+  textPrimary: "#10241C",
+  textSecondary: "#5C7268",
+  border: "#E2F1EA",
+  botao: "#0A9E6B",
+  textoSobreMarca: "#FFFFFF",
+  verdeSuave: "#DDF7EC",
   sucessoFundo: "#E3F6EE",
   sucessoTexto: "#1E5E34",
   avisoFundo: "#FFF4DC",
@@ -51,9 +51,9 @@ export const coresClaras: Cores = {
   erroFundo: "#FDECEA",
   erroTexto: "#C0392B",
   erroBorda: "#F0C4BF",
-  fundoSuave: "#F1EFE6",
-  trilha: "#EDEAE1",
-  eixo: "#D9D4C7",
+  fundoSuave: "#E9F5F0",
+  trilha: "#DDEFE7",
+  eixo: "#CBE3D8",
   aguaFundo: "#F2F9FD",
   aguaBorda: "#BFE2F6",
   aguaChip: "#EAF5FC",
@@ -64,15 +64,15 @@ export const coresClaras: Cores = {
 // verdes mais claros para texto e ícones (o verde-floresta sumiria no escuro) e
 // fundos suaves translúcidos no lugar dos pastéis.
 export const coresEscuras: Cores = {
-  primary: "#4CB07F",
-  primaryLight: "#5CC48F",
-  accent: "#FF8A57",
-  background: "#0F1612",
-  surface: "#18221C",
+  primary: "#3DDC97",
+  primaryLight: "#5CE8AE",
+  accent: "#FF7F70",
+  background: "#0A1311",
+  surface: "#14201C",
   textPrimary: "#EEF3EE",
   textSecondary: "#9DB1A5",
   border: "#2A3A31",
-  botao: "#2E8057",
+  botao: "#0FA874",
   textoSobreMarca: "#FFFFFF",
   verdeSuave: "#1F3629",
   sucessoFundo: "#173A2B",
@@ -94,17 +94,20 @@ export const coresEscuras: Cores = {
 /** Paleta clara, para código fora de componentes. Em telas, use useCores(). */
 export const colors = coresClaras;
 
-// Sombra suave e esverdeada, para os cartões "flutuarem" sobre o fundo.
+// Sombra suave e colorida, para os cartões "flutuarem" sobre o fundo.
 export const sombra = {
-  shadowColor: "#1F5D3A",
-  shadowOpacity: 0.1,
-  shadowRadius: 14,
-  shadowOffset: { width: 0, height: 5 },
-  elevation: 3,
+  shadowColor: "#0A9E6B",
+  shadowOpacity: 0.14,
+  shadowRadius: 18,
+  shadowOffset: { width: 0, height: 8 },
+  elevation: 4,
 } as const;
 
-// Verde mais fundo, para dar profundidade aos degradês de destaque.
+// Degradês vivos: verde-esmeralda → turquesa → azul para o topo, coral → rosa para a ação principal.
 export const degrade = {
-  hero: ["#17482D", "#1F5D3A", "#2F7B50"] as const,
-  acento: ["#FF8A57", "#F2622B"] as const,
+  hero: ["#0A9E6B", "#12B5A0", "#1AA3D9"] as const,
+  acento: ["#FF9A5A", "#FF5C7A"] as const,
+  roxo: ["#8B5CF6", "#D946EF"] as const,
+  sol: ["#FFC83D", "#FF8A3D"] as const,
+  agua: ["#38BDF8", "#6366F1"] as const,
 };

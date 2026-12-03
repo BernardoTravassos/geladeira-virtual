@@ -20,6 +20,7 @@ import SmartwatchScreen from "./src/screens/SmartwatchScreen";
 import LembretesScreen from "./src/screens/LembretesScreen";
 import ReuniaoScreen from "./src/screens/ReuniaoScreen";
 import TreinoScreen from "./src/screens/TreinoScreen";
+import RecompensasScreen from "./src/screens/RecompensasScreen";
 import ReceitasScreen from "./src/screens/ReceitasScreen";
 import TransicaoLogo, { TransicaoLogoRef } from "./src/components/TransicaoLogo";
 import { FeedbackProvider } from "./src/components/Feedback";
@@ -46,6 +47,7 @@ export type RootStackParamList = {
   Treino: undefined;
   Receita: { id: string };
   Receitas: undefined;
+  Recompensas: undefined;
   Historico: { periodo?: "dia" | "semana" | "mes" | "semestre" };
   Refeicao: { chave: string; nome: string; icone: string; fracaoDaMeta: number };
 };
@@ -95,14 +97,20 @@ function Principal() {
     checkStoredSession();
   }, []);
 
-  // Toque numa refeição do widget: geladeira://refeicao/<chave>?f=<fração da meta>
+  // Toque num widget: geladeira://refeicao/<chave>?f=<fração da meta> ou geladeira://receita/<id>
   async function abrirLink(url: string | null | undefined) {
+    const receita = url?.match(/^geladeira:\/\/receita\/(\w+)/)?.[1];
     const achado = url?.match(/^geladeira:\/\/refeicao\/([a-z-]+)(?:\?f=([\d.]+))?/);
     const r = refeicoesBase.find((x) => x.chave === achado?.[1]);
-    if (!r || !navegacao.isReady()) return;
+    if ((!r && !receita) || !navegacao.isReady()) return;
     // Só para paciente com conta e perfil prontos; senão o app abre normalmente.
     const [[, token], [, wizard], [, papel]] = await AsyncStorage.multiGet(["@geladeira:token", "@geladeira:wizardDone", CHAVE_PAPEL]);
     if (!token || !wizard || papel === "nutricionista") return;
+    if (receita) {
+      navegacao.reset({ index: 1, routes: [{ name: "Home" }, { name: "Receita", params: { id: receita } }] } as never);
+      return;
+    }
+    if (!r) return;
     navegacao.reset({
       index: 1,
       routes: [
@@ -162,6 +170,7 @@ function Principal() {
         <Stack.Screen name="Treino" component={TreinoScreen} />
         <Stack.Screen name="Receita" component={ReceitaScreen} />
         <Stack.Screen name="Receitas" component={ReceitasScreen} />
+        <Stack.Screen name="Recompensas" component={RecompensasScreen} />
       </Stack.Navigator>
     </NavigationContainer>
     <TransicaoLogo ref={transicao} />
