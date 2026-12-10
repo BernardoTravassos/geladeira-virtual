@@ -16,6 +16,15 @@ import BarraHero from "../components/BarraHero";
 import FundoVivo from "../components/FundoVivo";
 import Aparecer from "../components/Aparecer";
 import Toque from "../components/Toque";
+import AtalhosRapidos from "../components/AtalhosRapidos";
+import { useFeedback } from "../components/Feedback";
+import { registrarAgua } from "../utils/agua";
+import type { IdAtalho } from "../utils/atalhos";
+import { CardSmartwatch, CardSequencia } from "../components/CardsInicio";
+import CardAtividade from "../components/CardAtividade";
+import CardMeuNutricionista from "../components/CardMeuNutricionista";
+import PersonalizarTela from "../components/PersonalizarTela";
+import { carregarTelaInicial, salvarTelaInicial, IdSecao, ORDEM_PADRAO } from "../utils/telaInicial";
 
 // A transição com o símbolo cobre a tela por ~0,5 s: o preenchimento começa quando ela sai.
 const ATRASO_ENTRADA = 450;
@@ -93,6 +102,11 @@ export default function HomeScreen({ navigation, route }: any) {
   const [chaveAberta, setChaveAberta] = useState<string | null>(null);
   const [vinculo, setVinculo] = useState<VinculoNutri | null>(null);
   const [consultasRecentes, setConsultasRecentes] = useState<ConsultaRecente[]>([]);
+  const [versaoAgua, setVersaoAgua] = useState(0); // muda quando a água é somada por um atalho
+  const feedback = useFeedback();
+  const [telaAtiva, setTelaAtiva] = useState<IdSecao[]>(ORDEM_PADRAO);
+  const [personalizando, setPersonalizando] = useState(false);
+  useEffect(() => { carregarTelaInicial().then(setTelaAtiva); }, []);
 
   // Recarrega ao voltar da tela da refeição, para o card já aparecer como "Feita".
   // Ao virar o dia (00h) a chave muda e as refeições de hoje recomeçam zeradas.
@@ -235,29 +249,32 @@ export default function HomeScreen({ navigation, route }: any) {
     { nome: "Gordura", meta: metas.gordura, atual: Math.round(totaisHoje.gordura) },
   ];
 
-  return (
-    <View style={styles.screen}>
-      <FundoVivo />
-      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <View style={styles.heroTopo}>
-            <View style={styles.heroMarca}>
-              <Logo tamanho={40} />
-              <View>
-                <Text style={styles.greetingSmall}>{saudacao()}</Text>
-                <Text style={styles.greetingName}>{primeiroNome ? `Oi, ${primeiroNome}` : "Olá"}</Text>
-              </View>
-            </View>
-            <View style={styles.headerActions}>
-              <TouchableOpacity style={styles.heroBotao} accessibilityLabel="Notificações">
-                <Feather name="bell" size={18} color={colors.textPrimary} />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.heroBotao} onPress={handleLogout} accessibilityLabel="Sair">
-                <Feather name="log-out" size={18} color={colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-          </View>
+  /** Executa um atalho do quadro de atalhos. */
+  async function abrirAtalho(id: IdAtalho) {
+    const proxima = refeicoesDoDia.find((r) => !r.feita) ?? refeicoesDoDia[0];
+    switch (id) {
+      case "proxima-refeicao": return abrirRefeicao(proxima.chave);
+      case "foto-prato": return irParaRefeicao(proxima.chave, undefined, true);
+      case "agua":
+        await registrarAgua(200);
+        setVersaoAgua((v) => v + 1);
+        return feedback.sucesso("+200 ml", "Um copo d'água registrado");
+      case "geladeira": return handleGerarCardapio();
+      case "treino": return navigation.navigate("Treino");
+      case "historico": return navigation.navigate("Historico", { periodo: "semana" });
+      case "receitas": return navigation.navigate("Receitas");
+      case "recompensas": return navigation.navigate("Recompensas");
+      case "lembretes": return navigation.navigate("Lembretes");
+      case "smartwatch": return navigation.navigate("Smartwatch");
+      case "perfil": return navigation.navigate("Perfil");
+      case "nutricionista":
+        if (vinculo) navigation.navigate("Reuniao", { vinculoId: vinculo.vinculoId, nome: perfil?.nome });
+        return;
+    }
+  }
 
+  const secoes: Record<IdSecao, React.ReactNode> = {
+    anel: (
           <View style={styles.heroCorpo}>
             <AnelProgresso tamanho={148} espessura={10} brilho={!passou} progresso={progressoCalorias} cor={LARANJA} trilha={colors.trilha} atraso={ATRASO_ENTRADA}>
               <NumeroAnimado style={styles.anelValor} valor={passou ? consumidas - metas.calorias : restantes} atraso={ATRASO_ENTRADA} />
@@ -282,9 +299,15 @@ export default function HomeScreen({ navigation, route }: any) {
               ))}
             </View>
           </View>
-        </View>
-
+    ),
+    atalhos: (
         <Aparecer ordem={0}>
+          <AtalhosRapidos onAbrir={abrirAtalho} indisponiveis={vinculo ? [] : ["nutricionista"]} />
+        </Aparecer>
+    ),
+    geladeira: (
+      <>
+        <Aparecer ordem={1}>
         <Toque onPress={handleGerarCardapio} escala={0.975} accessibilityRole="button" accessibilityLabel="Tirar foto da geladeira">
           <LinearGradient colors={colors.acao} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ctaCard}>
             <View style={styles.ctaIcon}>
@@ -311,7 +334,10 @@ export default function HomeScreen({ navigation, route }: any) {
           </View>
           </Aparecer>
         )}
-
+      </>
+    ),
+    refeicoes: (
+      <>
         {/* Refeições do dia: o que comer (plano) e o que já foi comido (registro), numa lista só */}
         <Aparecer ordem={2}>
         <View>
@@ -387,13 +413,21 @@ export default function HomeScreen({ navigation, route }: any) {
             <Text style={styles.avisoAjusteTxt}>{avisoAjuste}</Text>
           </View>
         )}
-
-        {/* Hidratação */}
-        <Aparecer ordem={4}><CardAgua metaMl={calcularMetaAguaMl(perfil)} /></Aparecer>
-
-
-        {/* Orientação do nutricionista (mock) */}
-
+      </>
+    ),
+    smartwatch: <Aparecer ordem={2}><CardSmartwatch pesoKg={Number(perfil?.peso_kg) || 70} onAbrir={() => navigation.navigate("Smartwatch")} /></Aparecer>,
+    atividade: (
+      <Aparecer ordem={2}>
+        <CardAtividade pesoKg={Number(perfil?.peso_kg) || 70} consumidasKcal={consumidas} onConectar={() => navigation.navigate("Smartwatch")} />
+      </Aparecer>
+    ),
+    sequencia: <Aparecer ordem={2}><CardSequencia onAbrir={() => navigation.navigate("Recompensas")} /></Aparecer>,
+    nutricionista: <Aparecer ordem={2}><CardMeuNutricionista /></Aparecer>,
+    agua: (
+      <Aparecer ordem={4}><CardAgua key={versaoAgua} metaMl={calcularMetaAguaMl(perfil)} /></Aparecer>
+    ),
+    consultas: (
+      <>
         {/* Consultas recentes */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Consultas recentes</Text>
@@ -436,6 +470,38 @@ export default function HomeScreen({ navigation, route }: any) {
             );
           })}
         </View>
+      </>
+    ),
+  };
+
+  return (
+    <View style={styles.screen}>
+      <FundoVivo />
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+        <View style={styles.hero}>
+          <View style={styles.heroTopo}>
+            <View style={styles.heroMarca}>
+              <Logo tamanho={40} />
+              <View>
+                <Text style={styles.greetingSmall}>{saudacao()}</Text>
+                <Text style={styles.greetingName}>{primeiroNome ? `Oi, ${primeiroNome}` : "Olá"}</Text>
+              </View>
+            </View>
+            <View style={styles.headerActions}>
+              <TouchableOpacity style={styles.heroBotao} onPress={() => setPersonalizando(true)} accessibilityLabel="Personalizar tela inicial">
+                <Feather name="sliders" size={18} color={colors.textPrimary} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.heroBotao} accessibilityLabel="Notificações">
+                <Feather name="bell" size={18} color={colors.textPrimary} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.heroBotao} onPress={handleLogout} accessibilityLabel="Sair">
+                <Feather name="log-out" size={18} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        {telaAtiva.map((id) => <React.Fragment key={id}>{secoes[id]}</React.Fragment>)}
       </ScrollView>
 
       {vinculo && (
@@ -475,6 +541,13 @@ export default function HomeScreen({ navigation, route }: any) {
           }}
         />
       )}
+
+      <PersonalizarTela
+        visivel={personalizando}
+        ativos={telaAtiva}
+        onFechar={() => setPersonalizando(false)}
+        onSalvar={(ids) => { setTelaAtiva(ids); setPersonalizando(false); salvarTelaInicial(ids).catch(() => {}); }}
+      />
 
       <ChatNutri nutricionista={vinculo?.nutricionista} vinculoId={vinculo?.vinculoId} nomePaciente={perfil?.nome} />
 

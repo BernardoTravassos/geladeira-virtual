@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 /** E-mail da última conta que entrou neste celular (continua guardado depois de sair). */
 export const CHAVE_CONTA = "@geladeira:contaAtual";
 const PREFIXOS = ["@geladeira:refeicoes:", "@geladeira:agua:", "@geladeira:treinos:"];
-const CHAVES_FIXAS = ["@geladeira:perfilDemo", "@geladeira:pendentes", "@geladeira:vinculoNutri", "@geladeira:planoNutri"];
+const CHAVES_FIXAS = ["@geladeira:perfilDemo", "@geladeira:pendentes", "@geladeira:vinculoNutri", "@geladeira:planoNutri", "@geladeira:atalhos", "@geladeira:telaInicial"];
 
 /**
  * Os registros (refeições, água, treinos) ficam no aparelho e NÃO são separados
