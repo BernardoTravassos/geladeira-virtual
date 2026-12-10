@@ -410,6 +410,16 @@ export async function getConta(): Promise<{ email: string }> {
 }
 
 /**
+ * Exclui a conta e todos os dados no servidor (exige a senha). Em demonstração
+ * não há servidor, então só segue para a limpeza local.
+ */
+export async function excluirConta(senha: string) {
+  if (DEV.MODO_DEMO) return;
+  const token = await AsyncStorage.getItem("@geladeira:token");
+  await api.post("/auth/delete-account", { senha }, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+/**
  * Troca a senha com a pessoa logada. O servidor devolve um token novo (as
  * outras sessões são encerradas), que passa a ser o da sessão atual.
  */

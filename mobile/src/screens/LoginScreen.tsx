@@ -21,6 +21,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Logo, { type HumorLogo } from "../components/Logo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { register, getProfile, descreverFalhaDeRede } from "../services/api";
+import { VERSAO_TERMOS } from "./TermosScreen";
 import { entrar, guardarSessao } from "../services/nutri";
 import CampoSenha from "../components/CampoSenha";
 import { CHAVE_CONTA, prepararDadosLocais } from "../utils/dadosLocais";
@@ -46,6 +47,8 @@ export default function LoginScreen({ navigation }: any) {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [modoCadastro, setModoCadastro] = useState(false);
+  const [aceitou, setAceitou] = useState(false);
+  const [erroTermos, setErroTermos] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erroEmail, setErroEmail] = useState<string | null>(null);
   const [erroSenha, setErroSenha] = useState<string | null>(null);
@@ -83,6 +86,7 @@ export default function LoginScreen({ navigation }: any) {
     setErroEmail(eEmail);
     setErroSenha(eSenha);
     if (eEmail || eSenha) return;
+    if (modoCadastro && !aceitou) { setErroTermos(true); return; }
 
     const emailLimpo = email.trim().toLowerCase();
 
@@ -92,6 +96,7 @@ export default function LoginScreen({ navigation }: any) {
         ? { token: await register(emailLimpo, senha), papel: "paciente" as const }
         : await entrar(emailLimpo, senha);
 
+      if (modoCadastro) await AsyncStorage.setItem("@geladeira:termos", JSON.stringify({ versao: VERSAO_TERMOS, aceitoEm: new Date().toISOString() }));
       await guardarSessao(token, papel);
       await prepararDadosLocais(emailLimpo, modoCadastro);
 
@@ -140,7 +145,7 @@ export default function LoginScreen({ navigation }: any) {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 20 }]}>
+        <LinearGradient colors={colors.cabecalho} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 20 }]}>
           <View style={styles.decoracao1} />
           <View style={styles.decoracao2} />
           {/* O mascote reage: fecha os olhos na senha e fica triste com erro */}
@@ -226,6 +231,18 @@ export default function LoginScreen({ navigation }: any) {
             </TouchableOpacity>
           )}
 
+          {modoCadastro && (
+            <View>
+              <TouchableOpacity style={styles.termos} activeOpacity={0.8} onPress={() => { setAceitou((v) => !v); setErroTermos(false); }} accessibilityRole="checkbox" accessibilityState={{ checked: aceitou }}>
+                <View style={[styles.caixa, aceitou && styles.caixaOn]}>{aceitou && <Feather name="check" size={14} color={colors.textoSobreMarca} />}</View>
+                <Text style={styles.termosTxt}>
+                  Li e aceito os <Text style={styles.link} onPress={() => navigation.navigate("Termos")}>Termos e a Política de Privacidade</Text>, e concordo com o uso dos meus dados de saúde para o acompanhamento.
+                </Text>
+              </TouchableOpacity>
+              {erroTermos && <Text style={styles.erro}>Aceite os termos para criar a conta.</Text>}
+            </View>
+          )}
+
           <TouchableOpacity style={styles.button} activeOpacity={0.85} onPress={handleEntrar} disabled={carregando} accessibilityRole="button">
             {carregando ? (
               <ActivityIndicator color={colors.textoSobreMarca} />
@@ -255,6 +272,10 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   hero: { alignItems: "center", paddingHorizontal: 24, paddingBottom: 46, overflow: "hidden" },
   decoracao1: { position: "absolute", width: 260, height: 260, borderRadius: 130, backgroundColor: "rgba(255,255,255,0.06)", top: -90, right: -70 },
   decoracao2: { position: "absolute", width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.05)", top: 110, left: -60 },
+  termos: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  caixa: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.textSecondary, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  caixaOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  termosTxt: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.textSecondary },
   title: { fontSize: 28, fontWeight: "900", color: colors.textoSobreMarca, marginTop: 8, textAlign: "center" },
   subtitle: { fontSize: 14, color: "#D9EDE0", marginTop: 4, textAlign: "center" },
   card: { flexGrow: 1, backgroundColor: colors.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32, marginTop: -26, padding: 24, gap: 14 },

@@ -15,6 +15,7 @@ import HomeScreen, { refeicoesBase } from "./src/screens/HomeScreen";
 import RefeicaoScreen from "./src/screens/RefeicaoScreen";
 import HistoricoScreen from "./src/screens/HistoricoScreen";
 import PerfilScreen from "./src/screens/PerfilScreen";
+import TermosScreen from "./src/screens/TermosScreen";
 import ReceitaScreen from "./src/screens/ReceitaScreen";
 import SmartwatchScreen from "./src/screens/SmartwatchScreen";
 import LembretesScreen from "./src/screens/LembretesScreen";
@@ -41,6 +42,7 @@ export type RootStackParamList = {
   Wizard: undefined;
   Home: { camera?: number } | undefined;
   Perfil: undefined;
+  Termos: undefined;
   Smartwatch: undefined;
   Lembretes: undefined;
   Reuniao: { vinculoId: string; nome?: string; perfil?: any };
@@ -164,6 +166,7 @@ function Principal() {
         <Stack.Screen name="Refeicao" component={RefeicaoScreen} />
         <Stack.Screen name="Historico" component={HistoricoScreen} />
         <Stack.Screen name="Perfil" component={PerfilScreen} />
+        <Stack.Screen name="Termos" component={TermosScreen} />
         <Stack.Screen name="Smartwatch" component={SmartwatchScreen} />
         <Stack.Screen name="Lembretes" component={LembretesScreen} />
         <Stack.Screen name="Reuniao" component={ReuniaoScreen} options={{ animation: "slide_from_bottom" }} />
