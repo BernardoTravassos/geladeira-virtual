@@ -11,6 +11,7 @@ import Ladrilho from "../components/reuniao/Ladrilho";
 import PainelNutri, { NotasNutri } from "../components/reuniao/PainelNutri";
 import PainelPaciente, { AvisoDaNutri } from "../components/reuniao/PainelPaciente";
 import ReuniaoJitsi from "./ReuniaoJitsi";
+import { canalGiro } from "../utils/corpo";
 import { aplicarComando, coletarDados, type Comando, type DadosPaciente } from "../utils/reuniaoEdicao";
 
 /**
@@ -122,6 +123,7 @@ function ReuniaoNativa({ route, navigation }: any) {
           if (!m) return;
           if (m.t === "resumo") setResumo(m.d);
           else if (m.t === "painel") { setEstadoPainel(m.d); if (!m.d.aberto) setDispensado(false); }
+          else if (m.t === "giro") canalGiro.emitir(m.d);
           else if (m.t === "dados") setDadosPaciente(m.d);
           else if (m.t === "resposta") setSituacao(m.d);
           else if (m.t === "comando") {
@@ -252,7 +254,7 @@ function ReuniaoNativa({ route, navigation }: any) {
     estadoRef.current = novo;
     setEstadoPainel(novo);
     enviar({ t: "painel", d: novo });
-    const falou = patch.alvo ? NOME_ALVO[patch.alvo] : patch.sel != null && patch.sel >= 0 ? `Plano · ${novo.plano?.[patch.sel]?.nome ?? "refeição"}` : patch.combinada ? "Metas" : null;
+    const falou = patch.aba === "corpo" || patch.corpo ? "Corpo 3D" : patch.alvo ? NOME_ALVO[patch.alvo] : patch.sel != null && patch.sel >= 0 ? `Plano · ${novo.plano?.[patch.sel]?.nome ?? "refeição"}` : patch.combinada ? "Metas" : null;
     if (falou) setFocos((l) => (l.includes(falou) ? l : [...l, falou]));
   }, [enviar]);
   const alternarPainel = () => {
@@ -328,11 +330,13 @@ function ReuniaoNativa({ route, navigation }: any) {
   const painelAbertoAgora = ehNutri ? estadoPainel.aberto || notasAbertas : painelVisivelPaciente;
   // com o painel aberto, os ladrilhos ocupam só a metade de cima (a outra metade é do painel)
   const areaLadrilhoBottom = painelAbertoAgora ? fundoSheet + Math.round((alturaTela - fundoSheet) * 0.5) + 8 : fundoSheet + 4;
+  // a aba Corpo ocupa quase toda a tela: o vídeo some de vista (o áudio segue) até ela fechar
+  const corpoCobreVideo = painelAbertoAgora && !notasAbertas && estadoPainel.aba === "corpo";
   return (
     <View style={[styles.tela, { backgroundColor: "#0B1F17" }]}>
       <StatusBar barStyle="light-content" />
       {/* Ladrilhos, estilo Discord: um quadro por pessoa. Com o painel aberto, ficam lado a lado na metade de cima. */}
-      <View style={[styles.ladrilhos, { top: insets.top + 52, bottom: areaLadrilhoBottom, flexDirection: painelAbertoAgora ? "row" : "column" }]}>
+      <View style={[styles.ladrilhos, { top: insets.top + 52, bottom: areaLadrilhoBottom, flexDirection: painelAbertoAgora ? "row" : "column", opacity: corpoCobreVideo ? 0 : 1 }]} pointerEvents={corpoCobreVideo ? "none" : "auto"}>
         {outro ? (
           <Ladrilho VideoTrack={VideoTrack} videoRef={videoOutro} nome={nomeOutro} mudo={!outro.isMicrophoneEnabled} falando={!!outro.isSpeaking} compacto={painelAbertoAgora} />
         ) : (
@@ -377,7 +381,7 @@ function ReuniaoNativa({ route, navigation }: any) {
         <>
           <PainelNutri aberta={estadoPainel.aberto} aoFechar={() => mudarPainel({ aberto: false })} bottom={fundoSheet} pacienteId={dados.pacienteId} nomePaciente={nomePaciente} perfil={perfil ?? null}
             resumo={resumo} estado={estadoPainel} aoMudar={mudarPainel} metaCombinada={metaCombinada} aoCombinar={combinarMeta}
-            dados={outro ? dadosPaciente : null} aoComando={comandar} situacao={situacao} aoSituacao={setSituacao} />
+            dados={outro ? dadosPaciente : null} aoComando={comandar} situacao={situacao} aoSituacao={setSituacao} aoGirar={(g) => enviar({ t: "giro", d: Math.round(g * 10) / 10 })} />
           <NotasNutri aberta={notasAbertas} aoFechar={() => setNotasAbertas(false)} bottom={fundoSheet} notas={notas} aoMudar={setNotas} focos={focos} />
         </>
       )}

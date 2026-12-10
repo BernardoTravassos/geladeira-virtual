@@ -10,13 +10,20 @@ import EditorItens from "./EditorItens";
 import { REFEICOES_DA_ROTINA } from "../../utils/diarioPaciente";
 import type { Comando, DadosPaciente } from "../../utils/reuniaoEdicao";
 import type { ItemPrato } from "../../utils/refeicoes";
+import type { PerfilApi } from "../../utils/nutricao";
+import { CORPO_INICIAL } from "../../utils/corpo";
+import AbaCorpo from "./AbaCorpo";
 
 const ABAS = [
   { chave: "hoje", rotulo: "Hoje", icone: "activity" },
   { chave: "plano", rotulo: "Plano", icone: "clipboard" },
   { chave: "metas", rotulo: "Metas", icone: "target" },
   { chave: "perfil", rotulo: "Perfil", icone: "user" },
+  { chave: "corpo", rotulo: "Corpo", icone: "aperture" },
 ];
+
+/** Altura do painel com a aba Corpo aberta (a tela de vídeo encolhe para uma faixa). */
+export const FRACAO_CORPO = 0.86;
 
 export type MetasBase = { kcal: number; aguaMl: number; proteina: number; carbo: number; gordura: number };
 
@@ -41,6 +48,10 @@ type Props = {
   aoEditarPlano?: (chave: string, itens: ItemPrato[]) => void;
   /** Resultado da última alteração. */
   situacao?: { ok: boolean; texto: string } | null;
+  /** Perfil do paciente (nutricionista: do servidor; paciente: o dele). */
+  perfil?: PerfilApi | null;
+  /** Só do nutricionista: manda o ângulo do holograma. */
+  aoGirar?: (graus: number) => void;
 };
 
 /**
@@ -68,6 +79,15 @@ export default function PainelCompartilhado(p: Props) {
   const ras = estado.rascunho ?? { kcal: metaKcal, aguaMl: metaAgua };
   const kcalEdit = ras.kcal ?? metaKcal;
   const aguaEdit = ras.aguaMl ?? metaAgua;
+
+  if (estado.aba === "corpo") {
+    return (
+      <Folha aberta={p.aberta} aoFechar={p.aoFechar} bottom={p.bottom} titulo={p.titulo} abas={ABAS} aba={estado.aba} fracao={FRACAO_CORPO} aoTrocar={p.editavel ? (c) => muda({ aba: c as AbaPainel }) : undefined}>
+        <AbaCorpo perfil={p.dados?.perfil ?? p.perfil ?? null} estado={estado.corpo} editavel={p.editavel} ativo={p.aberta} aoGirar={p.aoGirar}
+          aoMudar={(patch) => muda({ corpo: { ...(estado.corpo ?? CORPO_INICIAL), ...patch } })} />
+      </Folha>
+    );
+  }
 
   return (
     <Folha aberta={p.aberta} aoFechar={p.aoFechar} bottom={p.bottom} titulo={p.titulo} abas={ABAS} aba={estado.aba} aoTrocar={p.editavel ? (c) => muda({ aba: c as AbaPainel }) : undefined}>
