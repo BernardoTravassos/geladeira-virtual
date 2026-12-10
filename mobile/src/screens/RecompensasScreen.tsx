@@ -1,3 +1,4 @@
+import FundoVivo from "../components/FundoVivo";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useCallback, useMemo, useState } from "react";
@@ -5,7 +6,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sombra } from "../theme/colors";
+import { sombra, vidro } from "../theme/colors";
 import { carregarRecompensas, PREMIOS, Recompensas, resgatarMarco } from "../utils/recompensas";
 
 export default function RecompensasScreen({ navigation }: any) {
@@ -34,6 +35,7 @@ export default function RecompensasScreen({ navigation }: any) {
 
   return (
     <View style={styles.tela}>
+      <FundoVivo />
       <View style={styles.topo}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.voltar} accessibilityLabel="Voltar">
           <Feather name="arrow-left" size={20} color={colors.primary} />
@@ -111,7 +113,7 @@ export default function RecompensasScreen({ navigation }: any) {
 const criarStyles = (colors: Cores) => StyleSheet.create({
   tela: { flex: 1, backgroundColor: colors.background },
   topo: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 56, paddingHorizontal: 20, paddingBottom: 12 },
-  voltar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  voltar: { width: 36, height: 36, borderRadius: 18, ...vidro(colors), alignItems: "center", justifyContent: "center" },
   titulo: { fontSize: 22, fontWeight: "800", color: colors.textPrimary },
   conteudo: { padding: 20, gap: 12 },
   resumo: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.primary, borderRadius: 20, padding: 18 },
@@ -119,7 +121,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   resumoNumero: { fontSize: 22, fontWeight: "800", color: colors.textoSobreMarca },
   resumoInfo: { fontSize: 13, color: colors.textoSobreMarca, opacity: 0.9, marginTop: 3 },
   nota: { fontSize: 12, color: colors.textSecondary, textAlign: "center" },
-  card: { flexDirection: "row", gap: 14, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 14, ...sombra },
+  card: { flexDirection: "row", gap: 14, ...vidro(colors), borderRadius: 18, padding: 14 },
   cardBloqueado: { opacity: 0.85 },
   selo: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   nome: { fontSize: 16, fontWeight: "800", color: colors.textPrimary },
@@ -131,7 +133,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   botaoTexto: { color: colors.textoSobreMarca, fontWeight: "700" },
   resgatado: { color: colors.sucessoTexto, fontWeight: "700", marginTop: 8 },
   listaTitulo: { fontSize: 16, fontWeight: "800", color: colors.textPrimary, marginTop: 14 },
-  lista: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 },
+  lista: { ...vidro(colors), borderRadius: 18, paddingHorizontal: 14 },
   linha: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   linhaBorda: { borderTopWidth: 1, borderTopColor: colors.border },
   seloPequeno: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },

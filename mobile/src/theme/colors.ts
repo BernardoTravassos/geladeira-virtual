@@ -30,6 +30,18 @@ export type Cores = {
   aguaBorda: string;
   aguaChip: string;
   barraTeclado: string;
+  /** Degradê do fundo das telas (de cima para baixo). */
+  fundo: readonly [string, string, string];
+  /** Cartões de "vidro": fundo translúcido, borda e sombra. */
+  cartao: string;
+  cartaoBorda: string;
+  cartaoSombra: string;
+  /** Anel e barras de progresso. */
+  anel: readonly [string, string];
+  /** Cabeçalho colorido das telas (texto sempre branco). */
+  cabecalho: readonly [string, string, string];
+  /** Botão principal de ação (foto da geladeira). */
+  acao: readonly [string, string, string];
 };
 
 export const coresClaras: Cores = {
@@ -58,6 +70,13 @@ export const coresClaras: Cores = {
   aguaBorda: "#BFE2F6",
   aguaChip: "#EAF5FC",
   barraTeclado: "#F2F2F2",
+  fundo: ["#CFF3E4", "#EAF9F3", "#F7FCFA"],
+  cartao: "rgba(255,255,255,0.80)",
+  cartaoBorda: "rgba(12,140,100,0.16)",
+  cartaoSombra: "0px 8px 24px rgba(8,100,72,0.10)",
+  anel: ["#0891B2", "#10B981"],
+  cabecalho: ["#0A9E6B", "#0E9F8E", "#1289B8"],
+  acao: ["#FF9F45", "#FA7416", "#E85D04"],
 };
 
 // Modo noturno: fundo verde-grafite (não preto puro, que cansa mais e "vibra"),
@@ -67,14 +86,14 @@ export const coresEscuras: Cores = {
   primary: "#3DDC97",
   primaryLight: "#5CE8AE",
   accent: "#FF7F70",
-  background: "#0A1311",
-  surface: "#14201C",
-  textPrimary: "#EEF3EE",
-  textSecondary: "#9DB1A5",
-  border: "#2A3A31",
+  background: "#03110F",
+  surface: "#0C1F1C",
+  textPrimary: "#F2F8F6",
+  textSecondary: "#9CB3AC",
+  border: "#1F3D37",
   botao: "#0FA874",
   textoSobreMarca: "#FFFFFF",
-  verdeSuave: "#1F3629",
+  verdeSuave: "#103029",
   sucessoFundo: "#173A2B",
   sucessoTexto: "#7EE0B5",
   avisoFundo: "#3B3018",
@@ -82,13 +101,20 @@ export const coresEscuras: Cores = {
   erroFundo: "#3D1F1D",
   erroTexto: "#FF8F85",
   erroBorda: "#6B2F2B",
-  fundoSuave: "#202C25",
-  trilha: "#2A3A31",
-  eixo: "#34463B",
+  fundoSuave: "#172B27",
+  trilha: "#1F3D37",
+  eixo: "#2B4D46",
   aguaFundo: "#14232B",
   aguaBorda: "#285064",
   aguaChip: "#1B3340",
   barraTeclado: "#1F2A24",
+  fundo: ["#0B3B30", "#06201C", "#03110F"],
+  cartao: "rgba(190,255,232,0.06)",
+  cartaoBorda: "rgba(190,255,232,0.18)",
+  cartaoSombra: "0px 8px 24px rgba(0,0,0,0.28)",
+  anel: ["#22D3EE", "#34F5A6"],
+  cabecalho: ["#11503F", "#0B3530", "#0A2A35"],
+  acao: ["#7A2E0C", "#C2510F", "#F07A1E"],
 };
 
 /** Paleta clara, para código fora de componentes. Em telas, use useCores(). */
@@ -111,3 +137,13 @@ export const degrade = {
   sol: ["#FFC83D", "#FF8A3D"] as const,
   agua: ["#38BDF8", "#6366F1"] as const,
 };
+
+/** Estilo de cartão de "vidro" do modo atual. */
+export const vidro = (c: Cores) => ({
+  backgroundColor: c.cartao,
+  borderWidth: 1,
+  borderColor: c.cartaoBorda,
+  boxShadow: c.cartaoSombra,
+});
+
+export const LARANJA = "#FF8A2A";

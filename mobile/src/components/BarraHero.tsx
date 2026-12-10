@@ -3,11 +3,13 @@ import type { Cores } from "../theme/colors";
 import React, { useCallback, useEffect, useRef, useMemo } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { LinearGradient } from "expo-linear-gradient";
 
 type Props = {
   atual: number;
   meta: number;
   atraso?: number;
+  brilho?: boolean;
 };
 
 /**
@@ -15,7 +17,7 @@ type Props = {
  * aparece. Passou da meta: a parte até a meta fica verde-menta e o excesso,
  * vermelho claro.
  */
-export default function BarraHero({ atual, meta, atraso = 0 }: Props) {
+export default function BarraHero({ atual, meta, atraso = 0, brilho = false }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarStyles(colors), [colors]);
   const progresso = useRef(new Animated.Value(0)).current;
@@ -36,14 +38,17 @@ export default function BarraHero({ atual, meta, atraso = 0 }: Props) {
   useEffect(() => { rodar(true, 0); }, [atual, meta, rodar]);
 
   return (
-    <View style={styles.trilha}>
+    <View style={[styles.trilha, brilho && { backgroundColor: colors.trilha }]}>
       <Animated.View
         style={[
           styles.menta,
           passou && styles.semBorda,
+          brilho && { overflow: "hidden" },
           { width: progresso.interpolate({ inputRange: [0, 1], outputRange: ["0%", `${fracaoNormal * 100}%`] }) },
         ]}
-      />
+      >
+        {brilho && <LinearGradient colors={colors.anel} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />}
+      </Animated.View>
       {passou && (
         <Animated.View
           style={[styles.excesso, { width: progresso.interpolate({ inputRange: [0, 1], outputRange: ["0%", `${fracaoExcesso * 100}%`] }) }]}

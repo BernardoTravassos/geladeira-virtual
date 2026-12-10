@@ -1,3 +1,4 @@
+import FundoVivo from "../components/FundoVivo";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useCallback, useEffect, useRef, useState, useMemo } from "react";
@@ -7,7 +8,7 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sombra, degrade } from "../theme/colors";
+import { sombra, degrade, vidro } from "../theme/colors";
 import CardAtividade from "../components/CardAtividade";
 import { getProfile } from "../services/api";
 import { carregarDia, totaisDoRegistro } from "../utils/refeicoes";
@@ -81,8 +82,9 @@ export default function TreinoScreen({ navigation }: any) {
 
   return (
     <View style={styles.tela}>
+      <FundoVivo />
       <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <LinearGradient colors={colors.cabecalho} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.decoracao} />
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.voltar} accessibilityLabel="Voltar">
             <Feather name="arrow-left" size={20} color="#fff" />
@@ -147,7 +149,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   sub: { fontSize: 13, color: "rgba(255,255,255,0.8)", marginTop: 4 },
   corpo: { padding: 20, gap: 14 },
   secao: { fontSize: 18, fontWeight: "800", color: colors.textPrimary, marginTop: 4 },
-  card: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, ...sombra },
+  card: { ...vidro(colors), borderRadius: 20 },
   semana: { flexDirection: "row", justifyContent: "space-between", padding: 16 },
   dia: { alignItems: "center", gap: 8 },
   bolha: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.background, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" },

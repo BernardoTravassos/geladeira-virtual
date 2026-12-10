@@ -1,3 +1,4 @@
+import FundoVivo from "../components/FundoVivo";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useCallback, useState, useMemo } from "react";
@@ -6,7 +7,7 @@ import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sombra, degrade } from "../theme/colors";
+import { sombra, degrade, vidro } from "../theme/colors";
 import { useFeedback } from "../components/Feedback";
 import { abrirDadosHealthConnect } from "../utils/healthConnect";
 import { conectarSaude, definirSmartwatchConectado, modoSaude, smartwatchConectado } from "../utils/saude";
@@ -57,8 +58,9 @@ export default function SmartwatchScreen({ navigation }: any) {
 
   return (
     <View style={styles.tela}>
+      <FundoVivo />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 + insets.bottom }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <LinearGradient colors={colors.cabecalho} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.decoracao} />
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.voltar} accessibilityLabel="Voltar">
             <Feather name="arrow-left" size={20} color="#fff" />
@@ -143,7 +145,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   teste: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: colors.avisoFundo, borderRadius: 12, padding: 12 },
   testeTxt: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.avisoTexto },
   secao: { fontSize: 18, fontWeight: "800", color: colors.textPrimary, marginTop: 6 },
-  card: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 16, ...sombra },
+  card: { ...vidro(colors), borderRadius: 20, padding: 16 },
   linha: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11 },
   divisor: { borderBottomWidth: 1, borderBottomColor: colors.border },
   icone: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.verdeSuave, alignItems: "center", justifyContent: "center" },

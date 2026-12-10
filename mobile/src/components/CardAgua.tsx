@@ -6,7 +6,7 @@ import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { gravarDia } from "../utils/sincronizacao";
 import { useFocusEffect } from "@react-navigation/native";
-import { sombra } from "../theme/colors";
+import { sombra, vidro } from "../theme/colors";
 import { useChaveDoDia } from "../utils/dia";
 import { registrarMetaAgua, reagendarLembretes, registrarGoleAgora } from "../utils/lembretes";
 import { sincronizarWidgetAgua } from "../utils/widgetAgua";
@@ -333,7 +333,7 @@ export default function CardAgua({ metaMl }: Props) {
 }
 
 const criarStyles = (colors: Cores) => StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 14, ...sombra },
+  card: { ...vidro(colors), borderRadius: 20, padding: 16, gap: 14 },
   cardBatido: { borderColor: AGUA },
   linha: { flexDirection: "row", alignItems: "center", gap: 18 },
   palco: { width: LARGURA, height: ALTURA, alignItems: "center", justifyContent: "center" },

@@ -1,4 +1,4 @@
-import { useCores } from "../theme/tema";
+import { useTema } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useEffect, useRef, useMemo } from "react";
 import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -6,7 +6,7 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { degrade } from "../theme/colors";
+import { vidro, LARANJA } from "../theme/colors";
 
 export type AbaAtiva = "Home" | "Treino" | "Historico" | "Perfil";
 
@@ -35,8 +35,8 @@ function Icone({ chave, cor }: { chave: AbaAtiva; cor: string }) {
  * e um pulso suave que chama a atenção para a ação principal).
  */
 export default function BarraInferior({ ativa, onCamera }: Props) {
-  const colors = useCores();
-  const styles = useMemo(() => criarStyles(colors), [colors]);
+  const { cores: colors, escuro } = useTema();
+  const styles = useMemo(() => criarStyles(colors, escuro), [colors, escuro]);
   const navegacao = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const pulso = useRef(new Animated.Value(0)).current;
@@ -76,15 +76,9 @@ export default function BarraInferior({ ativa, onCamera }: Props) {
         accessibilityState={{ selected: ligada }}
         accessibilityLabel={item.rotulo}
       >
-        {ligada ? (
-          <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bolha}>
-            <Icone chave={item.chave} cor="#fff" />
-          </LinearGradient>
-        ) : (
-          <View style={styles.bolha}>
-            <Icone chave={item.chave} cor={cor} />
-          </View>
-        )}
+        <View style={styles.bolha}>
+          <Icone chave={item.chave} cor={cor} />
+        </View>
         <Text style={[styles.rotulo, ligada && styles.rotuloLigado]}>{item.rotulo}</Text>
       </TouchableOpacity>
     );
@@ -106,8 +100,8 @@ export default function BarraInferior({ ativa, onCamera }: Props) {
         pointerEvents="box-none"
       >
         <TouchableOpacity activeOpacity={0.85} onPress={camera} accessibilityRole="button" accessibilityLabel="Tirar foto da geladeira">
-          <LinearGradient colors={degrade.acento} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fab}>
-            <Feather name="camera" size={26} color="#fff" />
+          <LinearGradient colors={escuro ? ["#3A1A0A", "#1C0F08"] : colors.acao} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fab}>
+            <Feather name="camera" size={26} color={escuro ? "#FFB066" : "#fff"} />
           </LinearGradient>
         </TouchableOpacity>
       </Animated.View>
@@ -115,21 +109,18 @@ export default function BarraInferior({ ativa, onCamera }: Props) {
   );
 }
 
-const criarStyles = (colors: Cores) => StyleSheet.create({
+const criarStyles = (colors: Cores, escuro: boolean) => StyleSheet.create({
   area: { position: "absolute", left: 14, right: 14, alignItems: "center" },
   barra: {
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
     height: 70,
-    backgroundColor: colors.surface,
     borderRadius: 35,
     paddingHorizontal: 8,
-    shadowColor: "#0A9E6B",
-    shadowOpacity: 0.25,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
+    ...vidro(colors),
+    // Quase opaca: sem desfoque nativo, o conteúdo atrás atrapalharia a leitura.
+    backgroundColor: escuro ? "rgba(14,34,31,0.96)" : "rgba(255,255,255,0.96)",
   },
   lado: { flex: 1, flexDirection: "row", justifyContent: "space-around" },
   vao: { width: 78 },
@@ -145,12 +136,8 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     borderRadius: 33,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 5,
-    borderColor: colors.background,
-    shadowColor: "#FF5C7A",
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 10,
+    borderWidth: 2,
+    borderColor: escuro ? LARANJA : "#FFFFFF",
+    boxShadow: escuro ? "0px 0px 20px rgba(255,138,42,0.65)" : "0px 8px 20px rgba(232,93,4,0.45)",
   },
 });

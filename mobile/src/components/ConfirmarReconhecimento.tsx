@@ -1,3 +1,4 @@
+import { vidro } from "../theme/colors";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -334,7 +335,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   sub: { fontSize: 13, color: colors.textSecondary, lineHeight: 18 },
   faixa: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12 },
   faixaTxt: { flex: 1, fontSize: 12, fontWeight: "700" },
-  card: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 12 },
+  card: { ...vidro(colors), borderRadius: 18, padding: 14, gap: 12 },
   linhaTopo: { flexDirection: "row", alignItems: "center", gap: 10 },
   indice: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.fundoSuave, alignItems: "center", justifyContent: "center" },
   indiceTxt: { fontSize: 12, fontWeight: "800", color: colors.primary },

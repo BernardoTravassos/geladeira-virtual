@@ -1,3 +1,5 @@
+import FundoVivo from "../components/FundoVivo";
+import { vidro } from "../theme/colors";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useCallback, useMemo, useState } from "react";
@@ -80,6 +82,7 @@ export default function NutriPacientesScreen({ navigation }: any) {
 
   return (
     <View style={styles.tela}>
+      <FundoVivo />
       <ScrollView
         contentContainerStyle={[styles.conteudo, { paddingBottom: 32 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
@@ -189,7 +192,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   secao: { fontSize: 14, fontWeight: "700", color: colors.textPrimary, marginTop: 8 },
 
   card: {
-    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+    ...vidro(colors),
     borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 12,
   },
   avatar: {

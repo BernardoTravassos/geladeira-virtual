@@ -6,7 +6,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
-import { sombra } from "../theme/colors";
+import { sombra, vidro } from "../theme/colors";
 import { ALIMENTOS, palavrasDaBusca } from "../data/alimentos";
 import { filtrarAlimentos } from "../utils/buscaAlimentos";
 import { aplicarEdicoes, carregarPrescricao, gravarPrescricao, MODELO_REFEICOES, type Edicoes } from "../utils/planoNutri";
@@ -277,7 +277,7 @@ const criarStyles = (colors: Cores) =>
   StyleSheet.create({
     aviso: { flexDirection: "row", gap: 10, backgroundColor: colors.verdeSuave, borderRadius: 14, padding: 12, alignItems: "flex-start" },
     avisoTxt: { flex: 1, fontSize: 12, lineHeight: 18, color: colors.textPrimary },
-    card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, overflow: "hidden" },
+    card: { ...vidro(colors), borderRadius: 18, overflow: "hidden" },
     topo: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, paddingLeft: 0 },
     faixa: { width: 5, alignSelf: "stretch", borderTopRightRadius: 4, borderBottomRightRadius: 4 },
     nome: { fontSize: 15, fontWeight: "800", color: colors.textPrimary },

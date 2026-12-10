@@ -1,3 +1,4 @@
+import FundoVivo from "../components/FundoVivo";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useState, useMemo } from "react";
@@ -5,7 +6,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-nati
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sombra, degrade } from "../theme/colors";
+import { sombra, degrade, vidro } from "../theme/colors";
 import { receitaPorId } from "../mocks/receitas";
 
 export default function ReceitaScreen({ navigation, route }: any) {
@@ -28,8 +29,9 @@ export default function ReceitaScreen({ navigation, route }: any) {
 
   return (
     <View style={styles.tela}>
+      <FundoVivo />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 + insets.bottom }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <LinearGradient colors={colors.cabecalho} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.decoracao} />
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.voltar} accessibilityLabel="Voltar">
             <Feather name="arrow-left" size={20} color="#fff" />
@@ -144,7 +146,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.16)" },
   chipTxt: { color: "#fff", fontSize: 12, fontWeight: "600" },
   corpo: { padding: 20, gap: 12 },
-  card: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, ...sombra },
+  card: { ...vidro(colors), borderRadius: 20, paddingHorizontal: 16 },
   nutri: { flexDirection: "row", paddingVertical: 16 },
   nutriItem: { flex: 1, alignItems: "center" },
   nutriValor: { fontSize: 18, fontWeight: "800", color: colors.textPrimary },
