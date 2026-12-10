@@ -28,7 +28,7 @@ import { carregarTelaInicial, salvarTelaInicial, IdSecao, ORDEM_PADRAO } from ".
 
 // A transição com o símbolo cobre a tela por ~0,5 s: o preenchimento começa quando ela sai.
 const ATRASO_ENTRADA = 450;
-import { getProfile, gerarCardapio, ehLimiteAtingido } from "../services/api";
+import { getProfile, perfilRapido, gerarCardapio, ehLimiteAtingido } from "../services/api";
 import { calcularMetas, calcularMetaAguaMl, saudacao, PerfilApi } from "../utils/nutricao";
 import PaywallCard from "../components/PaywallCard";
 import CardAgua from "../components/CardAgua";
@@ -94,7 +94,7 @@ export default function HomeScreen({ navigation, route }: any) {
   const { escuro } = useTema();
   const styles = useMemo(() => criarStyles(colors, escuro), [colors, escuro]);
   const insets = useSafeAreaInsets();
-  const [perfil, setPerfil] = useState<PerfilApi | null>(null);
+  const [perfil, setPerfil] = useState<PerfilApi | null>(perfilRapido());
   const [paywallVisivel, setPaywallVisivel] = useState(false);
   const [gerando, setGerando] = useState(false);
   const [registros, setRegistros] = useState<RegistroDoDia>({});
@@ -113,6 +113,7 @@ export default function HomeScreen({ navigation, route }: any) {
   const chaveDoDia = useChaveDoDia();
   useFocusEffect(
     useCallback(() => {
+      setPerfil((atual) => atual ?? perfilRapido()); // mostra o último perfil já lido, sem esperar a rede
       carregarDia().then(setRegistros);
       carregarRecentes(3).then(setConsultasRecentes);
       carregarEdicoes().then(setEdicoes);

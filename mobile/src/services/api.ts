@@ -168,9 +168,21 @@ function paraFormatoDaApi(d: any) {
 }
 
 // Retorna o perfil do usuário logado, ou null se ele ainda não preencheu o wizard (404).
+// Último perfil lido nesta sessão. As telas mostram isto na hora e atualizam quando a rede responde,
+// em vez de ficarem em branco esperando o servidor (que pode levar até o timeout).
+let perfilEmMemoria: any = null;
+export const perfilRapido = () => perfilEmMemoria;
+export const limparPerfilRapido = () => { perfilEmMemoria = null; };
+
 export async function getProfile() {
   const perfil = await buscarPerfil();
   if (!perfil) return perfil;
+  const final = await comMetasDoNutri(perfil);
+  perfilEmMemoria = final;
+  return final;
+}
+
+async function comMetasDoNutri(perfil: any) {
   // Metas combinadas com o nutricionista (guardadas junto do vínculo, ver utils/planoNutri.ts).
   try {
     const bruto = await AsyncStorage.getItem("@geladeira:vinculoNutri");

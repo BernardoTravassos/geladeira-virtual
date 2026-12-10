@@ -10,7 +10,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { sombra, degrade, vidro } from "../theme/colors";
 import CardAtividade from "../components/CardAtividade";
-import { getProfile } from "../services/api";
+import { getProfile, perfilRapido } from "../services/api";
 import { carregarDia, totaisDoRegistro } from "../utils/refeicoes";
 import { lerSaudeDeDatas, SaudeDoDia } from "../utils/saude";
 import { useChaveDoDia } from "../utils/dia";
@@ -63,16 +63,21 @@ export default function TreinoScreen({ navigation }: any) {
     useCallback(() => {
       let ativo = true;
       (async () => {
-        const perfil = await getProfile().catch(() => null);
-        const peso = Number(perfil?.peso_kg) || 70;
-        const dia = await carregarDia();
         const hoje = new Date();
         const datas = Array.from({ length: 7 }, (_, i) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - (6 - i)));
-        const saude = await lerSaudeDeDatas(datas, peso);
-        if (!ativo) return;
-        setPesoKg(peso);
-        setConsumidas(Object.values(dia).reduce((s, r) => s + totaisDoRegistro(r).kcal, 0));
-        setSemana(datas.map((data, i) => ({ data, saude: saude[i] })));
+        // Lê tudo o que é local (rápido) sem esperar a rede; o perfil entra depois só para afinar o peso.
+        const montar = async (peso: number) => {
+          const [dia, saude] = await Promise.all([carregarDia(), lerSaudeDeDatas(datas, peso)]);
+          if (!ativo) return;
+          setPesoKg(peso);
+          setConsumidas(Object.values(dia).reduce((t, r) => t + totaisDoRegistro(r).kcal, 0));
+          setSemana(datas.map((data, i) => ({ data, saude: saude[i] })));
+        };
+        const pesoDe = (p: any) => Number(p?.peso_kg) || 70;
+        const emMemoria = perfilRapido();
+        await montar(pesoDe(emMemoria));
+        const perfil = await getProfile().catch(() => null);
+        if (ativo && perfil && pesoDe(perfil) !== pesoDe(emMemoria)) await montar(pesoDe(perfil));
       })();
       return () => { ativo = false; };
     }, [chaveDia, versao]),

@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { api } from "./api";
+import { api, limparPerfilRapido } from "./api";
 import { DEV } from "../config/dev";
 import type { PerfilApi } from "../utils/nutricao";
 
@@ -39,6 +39,7 @@ export async function guardarSessao(token: string, papel: Papel) {
 }
 
 export async function encerrarSessao() {
+  limparPerfilRapido();
   await AsyncStorage.multiRemove(["@geladeira:token", "@geladeira:wizardDone", CHAVE_PAPEL, "@geladeira:vinculoNutri"]);
 }
 
