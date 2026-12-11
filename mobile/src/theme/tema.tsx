@@ -1,5 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, StatusBar, StyleSheet, useColorScheme } from "react-native";
+import { Animated, Easing, Platform, StatusBar, StyleSheet, useColorScheme } from "react-native";
+
+// expo-navigation-bar é nativo: num app compilado antes dele existir, o require estoura. Protegido,
+// o resto do app funciona e só a barra de botões do Android fica como o sistema a deixa.
+let ExpoNavigationBar: typeof import("expo-navigation-bar") | null = null;
+if (Platform.OS === "android") {
+  try { ExpoNavigationBar = require("expo-navigation-bar"); } catch { ExpoNavigationBar = null; }
+}
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Cores, coresClaras, coresEscuras } from "./colors";
 
@@ -82,6 +89,8 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
   return (
     <Contexto.Provider value={valor}>
       <StatusBar barStyle={escuro ? "light-content" : "dark-content"} />
+      {/* Botões de voltar/início/recentes: transparentes (enforceContrast: false no app.json), com ícones claros no escuro e escuros no claro. */}
+      {ExpoNavigationBar && <ExpoNavigationBar.NavigationBar style={escuro ? "dark" : "light"} />}
       {children}
       {/* Cortina da transição entre claro e escuro (não bloqueia toques) */}
       <Animated.View

@@ -4,6 +4,7 @@ import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import BarraInferior from "../components/BarraInferior";
+import { rolagemBarra } from "../utils/barraInferior";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -197,7 +198,7 @@ export default function HistoricoScreen({ navigation, route }: any) {
       {!painel || !hoje ? (
         <View style={styles.carregando}><ActivityIndicator color={colors.primary} /></View>
       ) : (
-        <ScrollView contentContainerStyle={[styles.conteudo, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+        <ScrollView {...rolagemBarra} contentContainerStyle={[styles.conteudo, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
           {(painel.usaExemplo || (painel.usaExemploSaude && modoSaude() === "simulado")) && (
             <View style={styles.exemplo}>
               <Feather name="info" size={14} color={colors.avisoTexto} />

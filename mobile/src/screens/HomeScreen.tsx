@@ -10,6 +10,7 @@ import { vidro, LARANJA } from "../theme/colors";
 import { LinearGradient } from "expo-linear-gradient";
 import Logo from "../components/Logo";
 import BarraInferior from "../components/BarraInferior";
+import { rolagemBarra } from "../utils/barraInferior";
 import AnelProgresso from "../components/AnelProgresso";
 import NumeroAnimado from "../components/NumeroAnimado";
 import BarraHero from "../components/BarraHero";
@@ -479,7 +480,7 @@ export default function HomeScreen({ navigation, route }: any) {
   return (
     <View style={styles.screen}>
       <FundoVivo />
-      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...rolagemBarra} contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View style={styles.heroTopo}>
             <View style={styles.heroMarca}>

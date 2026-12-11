@@ -4,9 +4,10 @@ import React, { useEffect, useRef, useMemo } from "react";
 import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { vidro, LARANJA } from "../theme/colors";
+import { barraVisivel, mostrarBarra } from "../utils/barraInferior";
 
 export type AbaAtiva = "Home" | "Treino" | "Historico" | "Perfil";
 
@@ -40,6 +41,8 @@ export default function BarraInferior({ ativa, onCamera }: Props) {
   const navegacao = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const pulso = useRef(new Animated.Value(0)).current;
+  // Toda tela que abre mostra a barra, mesmo que a anterior a tenha deixado escondida.
+  useFocusEffect(React.useCallback(() => { mostrarBarra(); }, []));
 
   useEffect(() => {
     const laco = Animated.loop(
@@ -85,7 +88,15 @@ export default function BarraInferior({ ativa, onCamera }: Props) {
   };
 
   return (
-    <View pointerEvents="box-none" style={[styles.area, { bottom: 10 + insets.bottom }]}>
+    <Animated.View
+      pointerEvents="box-none"
+      style={[
+        styles.area,
+        { bottom: 10 + insets.bottom },
+        // Desliza para baixo da tela (a barra, o botão da câmera que sobressai e a margem) e some.
+        { transform: [{ translateY: barraVisivel.interpolate({ inputRange: [0, 1], outputRange: [150 + insets.bottom, 0] }) }] },
+      ]}
+    >
       <View style={styles.barra}>
         <View style={styles.lado}>{ITENS.filter((i) => i.lado === "esq").map(aba)}</View>
         <View style={styles.vao} />
@@ -105,7 +116,7 @@ export default function BarraInferior({ ativa, onCamera }: Props) {
           </LinearGradient>
         </TouchableOpacity>
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -119,8 +130,9 @@ const criarStyles = (colors: Cores, escuro: boolean) => StyleSheet.create({
     borderRadius: 35,
     paddingHorizontal: 8,
     ...vidro(colors),
-    // Quase opaca: sem desfoque nativo, o conteúdo atrás atrapalharia a leitura.
-    backgroundColor: escuro ? "rgba(14,34,31,0.96)" : "rgba(255,255,255,0.96)",
+    // Um pouco translúcida: dá para perceber o conteúdo passando atrás, sem atrapalhar a leitura
+    // (não há desfoque nativo, então não vai muito além disso).
+    backgroundColor: escuro ? "rgba(14,34,31,0.86)" : "rgba(255,255,255,0.84)",
   },
   lado: { flex: 1, flexDirection: "row", justifyContent: "space-around" },
   vao: { width: 78 },

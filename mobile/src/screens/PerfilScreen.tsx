@@ -4,6 +4,7 @@ import type { Cores } from "../theme/colors";
 import React, { useCallback, useState, useMemo } from "react";
 import { validarSenha } from "../utils/validacao";
 import BarraInferior from "../components/BarraInferior";
+import { rolagemBarra } from "../utils/barraInferior";
 import { useFeedback } from "../components/Feedback";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, ActivityIndicator, Alert,
@@ -331,7 +332,7 @@ export default function PerfilScreen({ navigation }: any) {
   return (
     <View style={styles.screen}>
       <FundoVivo />
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
+      <ScrollView {...rolagemBarra} contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
         <LinearGradient colors={colors.cabecalho} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.decoracao} />
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.voltar} accessibilityLabel="Voltar">

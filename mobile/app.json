@@ -54,6 +54,12 @@
           "photosPermission": "O Geladeira Virtual acessa suas fotos para você anexar o prato."
         }
       ],
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ],
       "react-native-health-connect",
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc",
