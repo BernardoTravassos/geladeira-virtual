@@ -17,6 +17,8 @@ builder.Services.AddDbContext<GeladeiraContext>(opcoes =>
 
 builder.Services.AddScoped<IServicoEmail, ServicoEmailSmtp>();
 builder.Services.AddScoped<ServicoJwt>();
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<GeladeiraVirtual.Api.Midia.ServicoMidia>();
 builder.Services.AddHttpClient<GeladeiraVirtual.Api.Alimentos.ServicoOpenFoodFacts>(c => c.Timeout = TimeSpan.FromSeconds(8));
 builder.Services.AddSingleton<GeladeiraVirtual.Api.IA.IServicoAnaliseRefeicao, GeladeiraVirtual.Api.IA.ServicoAnaliseRefeicao>();
 builder.Services.AdicionarAutenticacaoJwt(new ServicoJwt(configuracao));

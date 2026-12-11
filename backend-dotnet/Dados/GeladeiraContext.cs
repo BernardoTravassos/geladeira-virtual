@@ -38,6 +38,10 @@ public partial class GeladeiraContext : DbContext
 
     public virtual DbSet<RecompensaResgatada> Recompensas { get; set; }
 
+    public virtual DbSet<AvaliacaoNutri> AvaliacoesNutri { get; set; }
+
+    public virtual DbSet<PostNutri> PostsNutri { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Assinatura>(entity =>
@@ -313,6 +317,9 @@ public partial class GeladeiraContext : DbContext
             e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(255);
             e.Property(x => x.Crn).HasColumnName("crn").HasMaxLength(30);
             e.Property(x => x.CriadoEm).HasColumnName("criado_em").HasColumnType("timestamp without time zone").HasDefaultValueSql("now()");
+            e.Property(x => x.Descricao).HasColumnName("descricao").HasMaxLength(1000);
+            e.Property(x => x.FotoUrl).HasColumnName("foto_url").HasMaxLength(500);
+            e.Property(x => x.FotoChave).HasColumnName("foto_chave").HasMaxLength(300);
             e.HasOne(x => x.Usuario).WithOne().HasForeignKey<Nutricionista>(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -343,6 +350,36 @@ public partial class GeladeiraContext : DbContext
             e.Property(x => x.Conteudo).HasColumnName("conteudo");
             e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em").HasColumnType("timestamp without time zone").HasDefaultValueSql("now()");
             e.HasOne(x => x.Paciente).WithMany().HasForeignKey(x => x.PacienteId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AvaliacaoNutri>(e =>
+        {
+            e.ToTable("avaliacoes_nutri");
+            e.HasKey(x => new { x.NutricionistaId, x.PacienteId });
+            e.Property(x => x.NutricionistaId).HasColumnName("nutricionista_id");
+            e.Property(x => x.PacienteId).HasColumnName("paciente_id");
+            e.Property(x => x.Nota).HasColumnName("nota");
+            e.Property(x => x.Comentario).HasColumnName("comentario").HasMaxLength(500);
+            e.Property(x => x.CriadoEm).HasColumnName("criado_em").HasColumnType("timestamp without time zone").HasDefaultValueSql("now()");
+            e.ToTable(t => t.HasCheckConstraint("avaliacoes_nutri_nota_check", "nota between 1 and 5"));
+            e.HasOne(x => x.Nutricionista).WithMany().HasForeignKey(x => x.NutricionistaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Paciente).WithMany().HasForeignKey(x => x.PacienteId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PostNutri>(e =>
+        {
+            e.ToTable("posts_nutri");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            e.Property(x => x.NutricionistaId).HasColumnName("nutricionista_id");
+            e.Property(x => x.Tipo).HasColumnName("tipo").HasMaxLength(8);
+            e.Property(x => x.Chave).HasColumnName("chave").HasMaxLength(300);
+            e.Property(x => x.Url).HasColumnName("url").HasMaxLength(500);
+            e.Property(x => x.Legenda).HasColumnName("legenda").HasMaxLength(300);
+            e.Property(x => x.DuracaoSeg).HasColumnName("duracao_seg");
+            e.Property(x => x.CriadoEm).HasColumnName("criado_em").HasColumnType("timestamp without time zone").HasDefaultValueSql("now()");
+            e.HasIndex(x => x.NutricionistaId).HasDatabaseName("ix_posts_nutri_nutricionista_id");
+            e.HasOne(x => x.Nutricionista).WithMany().HasForeignKey(x => x.NutricionistaId).OnDelete(DeleteBehavior.Cascade);
         });
 
         OnModelCreatingPartial(modelBuilder);

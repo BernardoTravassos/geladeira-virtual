@@ -37,3 +37,27 @@ O app fala com a API; a API fala com o banco. Nada disso depende do seu PC.
 
 ## Antes de convidar pessoas
 Dados de saúde são sensíveis (LGPD): tenha um termo de consentimento e um jeito de apagar a conta.
+
+## Fotos e vídeos dos nutricionistas (S3 / Cloudflare R2)
+
+O feed e a foto de perfil do nutricionista ficam num bucket S3-compatível: o app envia o arquivo
+direto ao bucket por uma URL assinada, e a API guarda só o endereço. Sem estas variáveis a API sobe
+normalmente e só o envio de mídia responde "não configurado".
+
+Exemplo com Cloudflare R2:
+
+1. Crie um bucket e ative o acesso público de leitura (domínio `r2.dev` ou próprio).
+2. Em "Manage API Tokens", crie uma chave com permissão de escrita nesse bucket.
+3. No `.env` / variáveis do Render:
+   ```
+   S3_ENDPOINT=https://<id-da-conta>.r2.cloudflarestorage.com
+   S3_BUCKET=<nome-do-bucket>
+   S3_ACCESS_KEY=<chave>
+   S3_SECRET_KEY=<segredo>
+   S3_PUBLIC_URL=https://pub-xxxx.r2.dev
+   S3_REGION=auto
+   ```
+4. No bucket, libere CORS para `PUT` (origem `*` basta: o app nativo não usa CORS, mas o envio é um PUT direto).
+5. Aplique a migration `PerfilNutricionista` (`--migrar`).
+
+O app precisa de um novo build nativo (`expo-video` entrou nas dependências).
