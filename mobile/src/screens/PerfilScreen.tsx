@@ -449,6 +449,16 @@ export default function PerfilScreen({ navigation }: any) {
 
             <Text style={styles.secao}>Meu nutricionista</Text>
             <CardMeuNutricionista />
+            <View style={styles.card}>
+              <TouchableOpacity style={styles.linha} activeOpacity={0.7} onPress={() => navigation.navigate("Nutricionistas")} accessibilityRole="button">
+                <View style={styles.icone}><Feather name="users" size={16} color={colors.primary} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.valor}>Encontrar nutricionista</Text>
+                  <Text style={styles.rotulo}>Perfis, avaliações e publicações</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
 
             <Text style={styles.secao}>Recompensas</Text>
             <View style={styles.card}>

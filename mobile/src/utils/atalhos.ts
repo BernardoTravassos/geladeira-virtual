@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 /** Atalhos que a pessoa pode pôr na tela inicial. `acao` é resolvida pela Home. */
 export type IdAtalho =
   | "proxima-refeicao" | "foto-prato" | "agua" | "geladeira" | "treino" | "historico"
-  | "receitas" | "recompensas" | "lembretes" | "smartwatch" | "nutricionista" | "perfil";
+  | "receitas" | "recompensas" | "lembretes" | "smartwatch" | "nutricionista" | "nutricionistas" | "perfil";
 
 export type DefAtalho = {
   id: IdAtalho;
@@ -27,6 +27,7 @@ export const CATALOGO: DefAtalho[] = [
   { id: "lembretes", rotulo: "Lembretes", icone: "bell", cor: "#0E9F8E", descricao: "Avisos de refeição e água" },
   { id: "smartwatch", rotulo: "Relógio", icone: "watch", cor: "#4C6EF5", descricao: "Conectar smartwatch / Health Connect" },
   { id: "nutricionista", rotulo: "Nutri", icone: "message-circle", cor: "#0A9E6B", descricao: "Conversar com o nutricionista" },
+  { id: "nutricionistas", rotulo: "Nutris", icone: "users", cor: "#0E9F8E", descricao: "Ver nutricionistas, avaliações e perfis" },
   { id: "perfil", rotulo: "Perfil", icone: "user", cor: "#5C7268", descricao: "Seus dados e metas" },
 ];
 

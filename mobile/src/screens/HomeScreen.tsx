@@ -268,6 +268,7 @@ export default function HomeScreen({ navigation, route }: any) {
       case "lembretes": return navigation.navigate("Lembretes");
       case "smartwatch": return navigation.navigate("Smartwatch");
       case "perfil": return navigation.navigate("Perfil");
+      case "nutricionistas": return navigation.navigate("Nutricionistas");
       case "nutricionista":
         if (vinculo) navigation.navigate("Reuniao", { vinculoId: vinculo.vinculoId, nome: perfil?.nome });
         return;

@@ -23,6 +23,8 @@ import ReuniaoScreen from "./src/screens/ReuniaoScreen";
 import TreinoScreen from "./src/screens/TreinoScreen";
 import RecompensasScreen from "./src/screens/RecompensasScreen";
 import ReceitasScreen from "./src/screens/ReceitasScreen";
+import NutricionistasScreen from "./src/screens/NutricionistasScreen";
+import NutriPerfilScreen from "./src/screens/NutriPerfilScreen";
 import TransicaoLogo, { TransicaoLogoRef } from "./src/components/TransicaoLogo";
 import { FeedbackProvider } from "./src/components/Feedback";
 import { CHAVE_PAPEL, encerrarSessao } from "./src/services/nutri";
@@ -50,6 +52,8 @@ export type RootStackParamList = {
   Receita: { id: string };
   Receitas: undefined;
   Recompensas: undefined;
+  Nutricionistas: undefined;
+  NutriPerfil: { id?: string } | undefined;
   Historico: { periodo?: "dia" | "semana" | "mes" | "semestre" };
   Refeicao: { chave: string; nome: string; icone: string; fracaoDaMeta: number };
 };
@@ -174,6 +178,8 @@ function Principal() {
         <Stack.Screen name="Receita" component={ReceitaScreen} />
         <Stack.Screen name="Receitas" component={ReceitasScreen} />
         <Stack.Screen name="Recompensas" component={RecompensasScreen} />
+        <Stack.Screen name="Nutricionistas" component={NutricionistasScreen} />
+        <Stack.Screen name="NutriPerfil" component={NutriPerfilScreen} />
       </Stack.Navigator>
     </NavigationContainer>
     <TransicaoLogo ref={transicao} />
