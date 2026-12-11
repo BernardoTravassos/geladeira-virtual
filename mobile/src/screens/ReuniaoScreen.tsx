@@ -4,6 +4,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { gravarConsulta, tokenDaReuniao } from "../services/nutri";
+import { encerrarReuniaoNoServidor } from "../services/agenda";
 import { chaveData } from "../utils/dia";
 import { codificar, decodificar, fmtL, resumoDoDia, TOPICO, type EstadoPainel, type Fechamento, type Mensagem, type MetaCombinada, type ResumoDia } from "../utils/reuniaoDados";
 import { Chip, HUD, Vidro } from "../components/reuniao/hud";
@@ -61,6 +62,8 @@ function ReuniaoNativa({ route, navigation }: any) {
   const { Room, RoomEvent, Track, VideoTrack, AudioSession } = LK!;
 
   const sala = useRef<any>(null);
+  const reuniaoId = useRef<string | null>(null);
+  const segundosRef = useRef(0);
   const [fase, setFase] = useState<Fase>("conectando");
   const [erro, setErro] = useState("");
   const [, repintar] = useState(0);
@@ -112,6 +115,7 @@ function ReuniaoNativa({ route, navigation }: any) {
         }
         const d = await tokenDaReuniao(vinculoId);
         if (!vivo) return;
+        reuniaoId.current = d.reuniaoId ?? null;
         setDados({ papel: d.papel, pacienteId: d.pacienteId, nomeNutri: d.nomeNutri, nomePaciente: d.nomePaciente });
 
         [RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackSubscribed, RoomEvent.TrackUnsubscribed,
@@ -186,7 +190,7 @@ function ReuniaoNativa({ route, navigation }: any) {
 
   useEffect(() => {
     if (fase !== "emChamada") return;
-    const t = setInterval(() => setSegundos((s) => s + 1), 1000);
+    const t = setInterval(() => { segundosRef.current += 1; setSegundos((s) => s + 1); }, 1000);
     return () => clearInterval(t);
   }, [fase]);
 
@@ -269,7 +273,12 @@ function ReuniaoNativa({ route, navigation }: any) {
 
   // Nutricionista: encerrar manda o fechamento ao paciente e guarda o resumo no prontuário dele
   async function encerrar() {
-    if (!ehNutri || !dados) { navigation.goBack(); return; }
+    // Quem fecha a reunião no histórico é o nutricionista; o paciente só sai (a sala continua para o outro).
+    if (!ehNutri || !dados) {
+      if (ehNutri && reuniaoId.current) encerrarReuniaoNoServidor(reuniaoId.current, segundosRef.current).catch(() => {});
+      navigation.goBack();
+      return;
+    }
     const f: Fechamento = { notas: notas.trim(), meta: metaCombinada, focos, duracaoSeg: segundos, nutricionista: dados.nomeNutri };
     setFechamento(f);
     const temConteudo = !!f.notas || !!f.meta || f.focos.length > 0;
@@ -278,6 +287,7 @@ function ReuniaoNativa({ route, navigation }: any) {
       try { await gravarConsulta(dados.pacienteId, chaveData(new Date()), { ...f, quando: new Date().toISOString() }); setSalvo("ok"); }
       catch { setSalvo("erro"); }
     }
+    if (reuniaoId.current) encerrarReuniaoNoServidor(reuniaoId.current, segundos, temConteudo ? { ...f, quando: new Date().toISOString() } : undefined).catch(() => {});
     setFase("encerrada");
     room?.disconnect().catch?.(() => {});
   }

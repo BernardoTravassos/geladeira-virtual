@@ -141,6 +141,10 @@ export default function NutriPacienteScreen({ route, navigation }: any) {
             <Feather name="video" size={16} color={colors.primary} />
             <Text style={styles.reuniaoBotaoTxt}>Iniciar reunião com {primeiroNome}</Text>
           </TouchableOpacity>
+          <TouchableOpacity style={styles.reuniaoBotao} activeOpacity={0.85} accessibilityRole="button" onPress={() => navigation.navigate("AgendaReunioes", { agendarVinculo: item.vinculoId })}>
+            <Feather name="calendar" size={16} color={colors.primary} />
+            <Text style={styles.reuniaoBotaoTxt}>Agendar reunião com {primeiroNome}</Text>
+          </TouchableOpacity>
           <View style={styles.pilulas}>
             <Pilula icone="target" valor={diario ? `${diario.adesao}%` : "—"} rotulo="adesão (7 dias)" styles={styles} />
             <Pilula icone="activity" valor={peso ? `${peso.toFixed(1)} kg` : "—"} rotulo="peso no perfil" styles={styles} />

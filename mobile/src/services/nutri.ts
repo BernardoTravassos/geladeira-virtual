@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, limparPerfilRapido } from "./api";
 import { DEV } from "../config/dev";
+import { registrarPush, removerPush } from "../utils/avisosReuniao";
 import type { PerfilApi } from "../utils/nutricao";
 
 /**
@@ -36,10 +37,13 @@ export async function cadastrarNutricionista(dados: { email: string; senha: stri
 /** Guarda a sessão (token + papel). */
 export async function guardarSessao(token: string, papel: Papel) {
   await AsyncStorage.multiSet([["@geladeira:token", token], [CHAVE_PAPEL, papel]]);
+  registrarPush(); // sem esperar: cadastra o aparelho para os avisos de reunião
 }
 
 export async function encerrarSessao() {
   limparPerfilRapido();
+  // o aparelho deixa de receber os avisos desta conta (com limite de tempo: sair não pode ficar preso na rede)
+  await Promise.race([removerPush(), new Promise((r) => setTimeout(r, 3000))]).catch(() => {});
   await AsyncStorage.multiRemove(["@geladeira:token", "@geladeira:wizardDone", CHAVE_PAPEL, "@geladeira:vinculoNutri"]);
 }
 
@@ -124,7 +128,7 @@ export async function encerrarMeuVinculo(vinculoId: string) {
 
 // ───────────────────────────── reunião por vídeo ─────────────────────────────
 
-export type SalaReuniao = { url: string; token: string; sala: string; nome: string; papel: Papel; pacienteId: string; nomeNutri: string; nomePaciente: string };
+export type SalaReuniao = { reuniaoId?: string; url: string; token: string; sala: string; nome: string; papel: Papel; pacienteId: string; nomeNutri: string; nomePaciente: string };
 
 /** Pede ao servidor o "crachá" da sala do vínculo. Só funciona para as duas pontas de um vínculo ativo. */
 export async function tokenDaReuniao(vinculoId: string): Promise<SalaReuniao> {

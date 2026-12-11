@@ -286,6 +286,10 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
                       <Feather name="video" size={17} color="#fff" />
                       <Text style={styles.entrarReuniaoTxt}>Entrar na reunião</Text>
                     </TouchableOpacity>
+                    <TouchableOpacity style={styles.linkReuniao} onPress={() => navigation.navigate("AgendaReunioes")} accessibilityRole="button">
+                      <Feather name="calendar" size={14} color={colors.primary} />
+                      <Text style={styles.linkReuniaoTxt}>Ver reuniões marcadas</Text>
+                    </TouchableOpacity>
                     <TouchableOpacity style={styles.linkReuniao} onPress={() => compartilharReuniao(vinculoId, "Reunião na Geladeira Virtual:").catch(() => {})} accessibilityRole="button">
                       <Feather name="share-2" size={14} color={colors.primary} />
                       <Text style={styles.linkReuniaoTxt}>Compartilhar o link da sala</Text>

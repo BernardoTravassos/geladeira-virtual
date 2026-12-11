@@ -94,6 +94,9 @@ export default function NutriPacientesScreen({ navigation }: any) {
             <Text style={styles.nome}>{conta?.nome ?? " "}</Text>
             <Text style={styles.crn}>{conta?.crn ?? ""}</Text>
           </View>
+          <TouchableOpacity style={[styles.botaoIcone, { marginRight: 8 }]} onPress={() => navigation.navigate("AgendaReunioes")} accessibilityLabel="Agenda de reuniões">
+            <Feather name="calendar" size={18} color={colors.primary} />
+          </TouchableOpacity>
           <TouchableOpacity style={[styles.botaoIcone, { marginRight: 8 }]} onPress={() => navigation.navigate("NutriPerfil", { id: "me" })} accessibilityLabel="Minha página">
             <Feather name="user" size={18} color={colors.primary} />
           </TouchableOpacity>

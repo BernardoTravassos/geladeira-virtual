@@ -42,6 +42,10 @@ public partial class GeladeiraContext : DbContext
 
     public virtual DbSet<PostNutri> PostsNutri { get; set; }
 
+    public virtual DbSet<Reuniao> Reunioes { get; set; }
+
+    public virtual DbSet<DispositivoPush> DispositivosPush { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Assinatura>(entity =>
@@ -380,6 +384,45 @@ public partial class GeladeiraContext : DbContext
             e.Property(x => x.CriadoEm).HasColumnName("criado_em").HasColumnType("timestamp without time zone").HasDefaultValueSql("now()");
             e.HasIndex(x => x.NutricionistaId).HasDatabaseName("ix_posts_nutri_nutricionista_id");
             e.HasOne(x => x.Nutricionista).WithMany().HasForeignKey(x => x.NutricionistaId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Reuniao>(e =>
+        {
+            e.ToTable("reunioes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            e.Property(x => x.VinculoId).HasColumnName("vinculo_id");
+            e.Property(x => x.NutricionistaId).HasColumnName("nutricionista_id");
+            e.Property(x => x.PacienteId).HasColumnName("paciente_id");
+            e.Property(x => x.AgendadaPara).HasColumnName("agendada_para").HasColumnType("timestamp without time zone");
+            e.Property(x => x.DuracaoMin).HasColumnName("duracao_min");
+            e.Property(x => x.Status).HasColumnName("status").HasMaxLength(14);
+            e.Property(x => x.Observacao).HasColumnName("observacao").HasMaxLength(300);
+            e.Property(x => x.Avulsa).HasColumnName("avulsa");
+            e.Property(x => x.CanceladaPor).HasColumnName("cancelada_por");
+            e.Property(x => x.CriadoEm).HasColumnName("criado_em").HasColumnType("timestamp without time zone").HasDefaultValueSql("now()");
+            e.Property(x => x.IniciadaEm).HasColumnName("iniciada_em").HasColumnType("timestamp without time zone");
+            e.Property(x => x.EncerradaEm).HasColumnName("encerrada_em").HasColumnType("timestamp without time zone");
+            e.Property(x => x.DuracaoSeg).HasColumnName("duracao_seg");
+            e.Property(x => x.NutriEntrouEm).HasColumnName("nutri_entrou_em").HasColumnType("timestamp without time zone");
+            e.Property(x => x.PacienteEntrouEm).HasColumnName("paciente_entrou_em").HasColumnType("timestamp without time zone");
+            e.Property(x => x.Resumo).HasColumnName("resumo");
+            e.HasIndex(x => new { x.NutricionistaId, x.AgendadaPara }).HasDatabaseName("ix_reunioes_nutricionista_data");
+            e.HasIndex(x => new { x.PacienteId, x.AgendadaPara }).HasDatabaseName("ix_reunioes_paciente_data");
+            e.HasIndex(x => x.VinculoId).HasDatabaseName("ix_reunioes_vinculo_id");
+            e.HasOne(x => x.Vinculo).WithMany().HasForeignKey(x => x.VinculoId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DispositivoPush>(e =>
+        {
+            e.ToTable("dispositivos_push");
+            e.HasKey(x => x.Token);
+            e.Property(x => x.Token).HasColumnName("token").HasMaxLength(200);
+            e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
+            e.Property(x => x.Plataforma).HasColumnName("plataforma").HasMaxLength(12);
+            e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em").HasColumnType("timestamp without time zone").HasDefaultValueSql("now()");
+            e.HasIndex(x => x.UsuarioId).HasDatabaseName("ix_dispositivos_push_usuario_id");
+            e.HasOne(x => x.Usuario).WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
 
         OnModelCreatingPartial(modelBuilder);

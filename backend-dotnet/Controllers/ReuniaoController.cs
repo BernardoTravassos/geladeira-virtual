@@ -1,6 +1,7 @@
 using GeladeiraVirtual.Api.Autenticacao;
 using GeladeiraVirtual.Api.Configuracao;
 using GeladeiraVirtual.Api.Dados;
+using GeladeiraVirtual.Api.Dados.Entidades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,7 @@ namespace GeladeiraVirtual.Api.Controllers;
 [ApiController]
 [Route("meetings")]
 [Authorize]
-public sealed class ReuniaoController(GeladeiraContext banco, ConfiguracaoApp configuracao) : ControllerBase
+public sealed class ReuniaoController(GeladeiraContext banco, ConfiguracaoApp configuracao, GeladeiraVirtual.Api.Notificacoes.ServicoPush push) : ControllerBase
 {
     private static readonly TimeSpan Validade = TimeSpan.FromHours(2);
 
@@ -66,6 +67,44 @@ public sealed class ReuniaoController(GeladeiraContext banco, ConfiguracaoApp co
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(lk.ApiSecret)), SecurityAlgorithms.HmacSha256),
         };
         var token = new JsonWebTokenHandler().CreateToken(descritor);
-        return Ok(new { url = lk.Url, token, sala, nome, papel = ehNutri ? "nutricionista" : "paciente", pacienteId, nomeNutri, nomePaciente });
+        var reuniaoId = await RegistrarEntrada(vinculo, ehNutri, nome);
+        return Ok(new { reuniaoId, url = lk.Url, token, sala, nome, papel = ehNutri ? "nutricionista" : "paciente", pacienteId, nomeNutri, nomePaciente });
+    }
+
+    /// <summary>
+    /// Anota quem entrou. Se há uma reunião marcada para agora (a partir de 15 min antes) ou já em andamento,
+    /// é ela; senão nasce uma "avulsa". Na primeira entrada de cada pessoa, a outra é avisada.
+    /// </summary>
+    private async Task<Guid> RegistrarEntrada(Vinculo vinculo, bool ehNutri, string nome)
+    {
+        var agora = Relogio.Agora;
+        var candidatas = await banco.Reunioes.Where(r => r.VinculoId == vinculo.Id && (r.Status == "agendada" || r.Status == "em_andamento")).ToListAsync();
+        var r = candidatas
+            .Where(x => x.Status == "em_andamento" ? x.IniciadaEm > agora.AddHours(-6) : x.AgendadaPara <= agora.AddMinutes(15) && x.AgendadaPara.AddMinutes(x.DuracaoMin + 60) >= agora)
+            .OrderBy(x => x.Status == "em_andamento" ? 0 : 1).ThenBy(x => x.AgendadaPara).FirstOrDefault();
+
+        if (r is null)
+        {
+            r = new Reuniao
+            {
+                VinculoId = vinculo.Id, NutricionistaId = vinculo.NutricionistaId, PacienteId = vinculo.PacienteId!.Value,
+                AgendadaPara = agora, DuracaoMin = 30, Avulsa = true, CriadoEm = agora,
+            };
+            banco.Reunioes.Add(r);
+        }
+        r.Status = "em_andamento";
+        r.IniciadaEm ??= agora;
+
+        var primeira = ehNutri ? r.NutriEntrouEm is null : r.PacienteEntrouEm is null;
+        if (ehNutri) r.NutriEntrouEm ??= agora; else r.PacienteEntrouEm ??= agora;
+        await banco.SaveChangesAsync();
+
+        if (primeira)
+        {
+            var destino = ehNutri ? r.PacienteId : r.NutricionistaId;
+            push.Enviar(destino, ehNutri ? "Sua nutricionista entrou" : "Seu paciente entrou",
+                $"{nome.Split(' ')[0]} está na sala. Toque para entrar na reunião.", new { tipo = "reuniao-entrou", reuniaoId = r.Id, vinculoId = vinculo.Id });
+        }
+        return r.Id;
     }
 }

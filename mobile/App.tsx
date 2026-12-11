@@ -20,6 +20,8 @@ import ReceitaScreen from "./src/screens/ReceitaScreen";
 import SmartwatchScreen from "./src/screens/SmartwatchScreen";
 import LembretesScreen from "./src/screens/LembretesScreen";
 import ReuniaoScreen from "./src/screens/ReuniaoScreen";
+import AgendaReunioesScreen from "./src/screens/AgendaReunioesScreen";
+import { ouvirToquesDeReuniao, registrarPush } from "./src/utils/avisosReuniao";
 import TreinoScreen from "./src/screens/TreinoScreen";
 import RecompensasScreen from "./src/screens/RecompensasScreen";
 import ReceitasScreen from "./src/screens/ReceitasScreen";
@@ -53,6 +55,7 @@ export type RootStackParamList = {
   Receitas: undefined;
   Recompensas: undefined;
   Nutricionistas: undefined;
+  AgendaReunioes: { agendarVinculo?: string } | undefined;
   NutriPerfil: { id?: string } | undefined;
   Historico: { periodo?: "dia" | "semana" | "mes" | "semestre" };
   Refeicao: { chave: string; nome: string; icone: string; fracaoDaMeta: number };
@@ -131,6 +134,22 @@ function Principal() {
     return () => assinatura.remove();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Toque numa notificação de reunião: sala (lembrete, "entrou") ou agenda (marcada, remarcada, cancelada).
+  useEffect(() => {
+    return ouvirToquesDeReuniao(async (destino, vinculoId) => {
+      const token = await AsyncStorage.getItem("@geladeira:token");
+      if (!token) return;
+      for (let i = 0; i < 20 && !navegacao.isReady(); i++) await new Promise((r) => setTimeout(r, 250));
+      if (!navegacao.isReady()) return;
+      const nav = navegacao as any;
+      if (destino === "sala") nav.navigate("Reuniao", { vinculoId });
+      else nav.navigate("AgendaReunioes");
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Com login feito, o aparelho se cadastra para receber os avisos de reunião (silencioso se não der).
+  useEffect(() => { if (initialRoute && initialRoute !== "Login") registrarPush(); }, [initialRoute]);
+
   if (!initialRoute) return null; // splash nativo do Expo continua visível aqui
 
   return (
@@ -174,6 +193,7 @@ function Principal() {
         <Stack.Screen name="Smartwatch" component={SmartwatchScreen} />
         <Stack.Screen name="Lembretes" component={LembretesScreen} />
         <Stack.Screen name="Reuniao" component={ReuniaoScreen} options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="AgendaReunioes" component={AgendaReunioesScreen} />
         <Stack.Screen name="Treino" component={TreinoScreen} />
         <Stack.Screen name="Receita" component={ReceitaScreen} />
         <Stack.Screen name="Receitas" component={ReceitasScreen} />
