@@ -9,7 +9,7 @@ public class Nutricionista
     public DateTime CriadoEm { get; set; }
     /// <summary>Apresentação escrita pelo próprio profissional (até 1000 caracteres).</summary>
     public string? Descricao { get; set; }
-    /// <summary>Endereço público da foto de perfil (arquivo no armazenamento de mídia).</summary>
+    /// <summary>Endereço no momento do envio. NÃO é lido: o endereço de entrega é montado pela chave (ServicoMidia.UrlPublicaDe).</summary>
     public string? FotoUrl { get; set; }
     public string? FotoChave { get; set; }
     public virtual Usuario Usuario { get; set; } = null!;
@@ -36,6 +36,7 @@ public class PostNutri
     /// <summary>"foto" | "video".</summary>
     public string Tipo { get; set; } = "foto";
     public string Chave { get; set; } = null!;
+    /// <summary>Endereço no momento do envio. NÃO é lido: o endereço de entrega é montado pela chave.</summary>
     public string Url { get; set; } = null!;
     public string? Legenda { get; set; }
     public int? DuracaoSeg { get; set; }

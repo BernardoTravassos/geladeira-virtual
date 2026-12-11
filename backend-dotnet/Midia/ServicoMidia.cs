@@ -25,7 +25,13 @@ public sealed class ServicoMidia(ConfiguracaoApp config, IHttpClientFactory http
         ["video/quicktime"] = ("video", "mov"),
     };
 
-    public string UrlPublicaDe(string chave) => $"{config.Midia!.UrlPublica}/{chave}";
+    /// <summary>
+    /// Endereço público do arquivo, montado na hora a partir da chave e da S3_PUBLIC_URL de AGORA.
+    /// Por isso trocar o domínio (r2.dev → domínio próprio com CDN) não quebra o que já foi publicado.
+    /// Nulo se não há chave ou o armazenamento não está configurado.
+    /// </summary>
+    public string? UrlPublicaDe(string? chave) =>
+        string.IsNullOrEmpty(chave) || config.Midia is null ? null : $"{config.Midia.UrlPublica}/{chave}";
 
     /// <summary>URL para o app fazer PUT do arquivo. Vale 10 minutos e exige o Content-Type informado.</summary>
     public string UrlDeEnvio(string chave, string contentType) => Assinar("PUT", chave, 600, contentType);

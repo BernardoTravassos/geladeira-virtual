@@ -56,10 +56,10 @@ public sealed class PerfilNutriController(GeladeiraContext banco, ServicoMidia m
             if (erro is not null) return BadRequest(new { error = erro });
             if (n.FotoChave != req.FotoChave) await midia.Apagar(n.FotoChave);
             n.FotoChave = req.FotoChave;
-            n.FotoUrl = midia.UrlPublicaDe(req.FotoChave);
+            n.FotoUrl = midia.UrlPublicaDe(req.FotoChave); // só informativo: a leitura monta o endereço pela chave
         }
         await banco.SaveChangesAsync();
-        return Ok(new { fotoUrl = n.FotoUrl, descricao = n.Descricao });
+        return Ok(new { fotoUrl = midia.UrlPublicaDe(n.FotoChave), descricao = n.Descricao });
     }
 
     /// <summary>Publica no feed. Limite de 10; vídeo de no máximo 30 segundos.</summary>
@@ -82,14 +82,14 @@ public sealed class PerfilNutriController(GeladeiraContext banco, ServicoMidia m
             NutricionistaId = UsuarioId,
             Tipo = req.Tipo,
             Chave = req.Chave!,
-            Url = midia.UrlPublicaDe(req.Chave!),
+            Url = midia.UrlPublicaDe(req.Chave!)!, // só informativo: a leitura monta o endereço pela chave
             Legenda = string.IsNullOrWhiteSpace(req.Legenda) ? null : req.Legenda.Trim(),
             DuracaoSeg = req.Tipo == "video" ? req.DuracaoSeg : null,
             CriadoEm = Relogio.Agora,
         };
         banco.PostsNutri.Add(post);
         await banco.SaveChangesAsync();
-        return StatusCode(StatusCodes.Status201Created, new { id = post.Id, tipo = post.Tipo, url = post.Url, legenda = post.Legenda, duracaoSeg = post.DuracaoSeg, criadoEm = post.CriadoEm });
+        return StatusCode(StatusCodes.Status201Created, new { id = post.Id, tipo = post.Tipo, url = midia.UrlPublicaDe(post.Chave), legenda = post.Legenda, duracaoSeg = post.DuracaoSeg, criadoEm = post.CriadoEm });
     }
 
     [HttpDelete("posts/{id:guid}")]

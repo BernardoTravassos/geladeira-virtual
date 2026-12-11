@@ -11,7 +11,7 @@ namespace GeladeiraVirtual.Api.Controllers;
 [ApiController]
 [Route("nutritionists")]
 [Authorize]
-public sealed class DiretorioController(GeladeiraContext banco) : ControllerBase
+public sealed class DiretorioController(GeladeiraContext banco, GeladeiraVirtual.Api.Midia.ServicoMidia midia) : ControllerBase
 {
     /// <summary>Todos os nutricionistas, do mais bem avaliado ao menos. Já traz nota, avaliações e atendidos.</summary>
     [HttpGet]
@@ -27,7 +27,7 @@ public sealed class DiretorioController(GeladeiraContext banco) : ControllerBase
             id = n.UsuarioId,
             nome = n.Nome,
             crn = n.Crn,
-            fotoUrl = n.FotoUrl,
+            fotoChave = n.FotoChave,
             descricao = n.Descricao,
             avaliacoes = banco.AvaliacoesNutri.Count(a => a.NutricionistaId == n.UsuarioId),
             nota = banco.AvaliacoesNutri.Where(a => a.NutricionistaId == n.UsuarioId).Average(a => (double?)a.Nota),
@@ -38,7 +38,7 @@ public sealed class DiretorioController(GeladeiraContext banco) : ControllerBase
             .OrderByDescending(i => i.nota ?? 0).ThenByDescending(i => i.avaliacoes).ThenBy(i => i.nome)
             .Select(i => new
             {
-                i.id, i.nome, i.crn, i.fotoUrl,
+                i.id, i.nome, i.crn, fotoUrl = midia.UrlPublicaDe(i.fotoChave),
                 descricao = i.descricao is { Length: > 140 } d ? d[..140].TrimEnd() + "…" : i.descricao,
                 i.avaliacoes, nota = i.nota is null ? (double?)null : Math.Round(i.nota.Value, 1), i.atendidos,
             }));
@@ -60,7 +60,7 @@ public sealed class DiretorioController(GeladeiraContext banco) : ControllerBase
             .Where(v => v.NutricionistaId == id && v.AceitoEm != null).Select(v => v.PacienteId).Distinct().CountAsync();
         var posts = await banco.PostsNutri.AsNoTracking().Where(p => p.NutricionistaId == id)
             .OrderByDescending(p => p.CriadoEm)
-            .Select(p => new { p.Id, p.Tipo, p.Url, p.Legenda, p.DuracaoSeg, p.CriadoEm }).ToListAsync();
+            .Select(p => new { p.Id, p.Tipo, p.Chave, p.Legenda, p.DuracaoSeg, p.CriadoEm }).ToListAsync();
 
         var podeAvaliar = id != UsuarioId && await FoiAtendido(id);
         var minha = await banco.AvaliacoesNutri.AsNoTracking()
@@ -69,11 +69,13 @@ public sealed class DiretorioController(GeladeiraContext banco) : ControllerBase
 
         return Ok(new
         {
-            id, nome = n.Nome, crn = n.Crn, fotoUrl = n.FotoUrl, descricao = n.Descricao,
+            id, nome = n.Nome, crn = n.Crn, fotoUrl = midia.UrlPublicaDe(n.FotoChave), descricao = n.Descricao,
             nota = notas.Count == 0 ? (double?)null : Math.Round(notas.Average(), 1),
             avaliacoes = notas.Count,
             distribuicao = Enumerable.Range(1, 5).Select(k => new { estrelas = k, qtd = notas.Count(x => x == k) }),
-            atendidos, posts, podeAvaliar, minhaAvaliacao = minha,
+            atendidos,
+            posts = posts.Select(p => new { p.Id, p.Tipo, Url = midia.UrlPublicaDe(p.Chave), p.Legenda, p.DuracaoSeg, p.CriadoEm }),
+            podeAvaliar, minhaAvaliacao = minha,
             ehMeuPerfil = id == UsuarioId,
         });
     }
