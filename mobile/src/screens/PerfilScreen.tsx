@@ -1,3 +1,4 @@
+import FundoVivo from "../components/FundoVivo";
 import { useCores, useTema } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useCallback, useState, useMemo } from "react";
@@ -15,8 +16,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sombra, degrade } from "../theme/colors";
-import { alterarSenha, getConta, getProfile, saveProfile } from "../services/api";
+import { sombra, degrade, vidro } from "../theme/colors";
+import { alterarSenha, excluirConta, getConta, getProfile, saveProfile } from "../services/api";
 import { encerrarSessao } from "../services/nutri";
 import { calcularMetas, calcularMetaAguaMl, nivelDoPerfil, nivelPorRotulo, NIVEIS_ATIVIDADE, PerfilApi } from "../utils/nutricao";
 import CampoSenha from "../components/CampoSenha";
@@ -146,6 +147,9 @@ export default function PerfilScreen({ navigation }: any) {
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
+  const [excluirAberto, setExcluirAberto] = useState(false);
+  const [senhaExcluir, setSenhaExcluir] = useState("");
+  const [erroExcluir, setErroExcluir] = useState("");
   const [senhaAberta, setSenhaAberta] = useState(false);
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
@@ -296,6 +300,22 @@ export default function PerfilScreen({ navigation }: any) {
     }
   }
 
+  async function confirmarExclusao() {
+    if (!senhaExcluir) return setErroExcluir("Digite a sua senha para confirmar.");
+    setSalvando(true);
+    try {
+      await excluirConta(senhaExcluir);
+      // some tudo do aparelho também: perfil, diário, lembretes, sessão
+      await AsyncStorage.clear();
+      setExcluirAberto(false);
+      navigation.replace("Login");
+    } catch (e: any) {
+      setErroExcluir(e?.response?.data?.error || "Não foi possível excluir agora. Confira a internet e tente de novo.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   async function sair() {
     await encerrarSessao();
     navigation.replace("Login");
@@ -310,8 +330,9 @@ export default function PerfilScreen({ navigation }: any) {
 
   return (
     <View style={styles.screen}>
+      <FundoVivo />
       <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <LinearGradient colors={colors.cabecalho} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.decoracao} />
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.voltar} accessibilityLabel="Voltar">
             <Feather name="arrow-left" size={20} color="#fff" />
@@ -428,6 +449,28 @@ export default function PerfilScreen({ navigation }: any) {
 
             <Text style={styles.secao}>Meu nutricionista</Text>
             <CardMeuNutricionista />
+            <View style={styles.card}>
+              <TouchableOpacity style={styles.linha} activeOpacity={0.7} onPress={() => navigation.navigate("Nutricionistas")} accessibilityRole="button">
+                <View style={styles.icone}><Feather name="users" size={16} color={colors.primary} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.valor}>Encontrar nutricionista</Text>
+                  <Text style={styles.rotulo}>Perfis, avaliações e publicações</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.secao}>Recompensas</Text>
+            <View style={styles.card}>
+              <TouchableOpacity style={styles.linha} activeOpacity={0.7} onPress={() => navigation.navigate("Recompensas")} accessibilityRole="button">
+                <View style={styles.icone}><Feather name="award" size={16} color={colors.primary} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.valor}>Suas recompensas</Text>
+                  <Text style={styles.rotulo}>Selos por 7, 30, 90 e 365 dias seguidos</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
 
             <Text style={styles.secao}>Notificações</Text>
             <View style={styles.card}>
@@ -460,6 +503,25 @@ export default function PerfilScreen({ navigation }: any) {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.valor}>Alterar senha</Text>
                   <Text style={styles.rotulo}>Troque sua senha quando quiser</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.card}>
+              <TouchableOpacity style={styles.linha} activeOpacity={0.7} onPress={() => navigation.navigate("Termos")} accessibilityRole="button">
+                <View style={styles.icone}><Feather name="shield" size={16} color={colors.primary} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.valor}>Termos e privacidade</Text>
+                  <Text style={styles.rotulo}>Como seus dados são usados</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.linha} activeOpacity={0.7} onPress={() => { setSenhaExcluir(""); setErroExcluir(""); setExcluirAberto(true); }} accessibilityRole="button">
+                <View style={styles.icone}><Feather name="trash-2" size={16} color={colors.erroTexto} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.valor, { color: colors.erroTexto }]}>Excluir minha conta</Text>
+                  <Text style={styles.rotulo}>Apaga a conta e todos os seus dados</Text>
                 </View>
                 <Feather name="chevron-right" size={16} color={colors.textSecondary} />
               </TouchableOpacity>
@@ -567,6 +629,29 @@ export default function PerfilScreen({ navigation }: any) {
           </TouchableWithoutFeedback>
         </KeyboardAvoidingView>
       </Modal>
+      {/* Excluir conta */}
+      <Modal visible={excluirAberto} transparent animationType="slide" onRequestClose={() => setExcluirAberto(false)}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <View style={styles.fundo}>
+              <TouchableWithoutFeedback>
+                <View style={[styles.folha, { paddingBottom: 28 + insets.bottom }]}>
+                  <View style={styles.folhaTopo}>
+                    <Text style={styles.folhaTitulo}>Excluir minha conta</Text>
+                    <TouchableOpacity onPress={() => setExcluirAberto(false)} accessibilityLabel="Fechar"><Feather name="x" size={20} color={colors.textSecondary} /></TouchableOpacity>
+                  </View>
+                  <Text style={styles.rotulo}>Isto apaga a sua conta e todos os seus dados: perfil, refeições, água, treinos e o vínculo com o nutricionista. Não tem volta.</Text>
+                  <CampoSenha placeholder="Sua senha" textContentType="password" value={senhaExcluir} onChangeText={(t) => { setSenhaExcluir(t); setErroExcluir(""); }} />
+                  {!!erroExcluir && <Text style={styles.erro}>{erroExcluir}</Text>}
+                  <TouchableOpacity style={[styles.botao, { backgroundColor: colors.erroTexto }]} onPress={confirmarExclusao} disabled={salvando} activeOpacity={0.85}>
+                    {salvando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTxt}>Excluir para sempre</Text>}
+                  </TouchableOpacity>
+                </View>
+              </TouchableWithoutFeedback>
+            </View>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingView>
+      </Modal>
       <BarraInferior ativa="Perfil" />
     </View>
   );
@@ -608,7 +693,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   email: { fontSize: 13, color: "rgba(255,255,255,0.8)", marginTop: 2 },
   corpo: { padding: 20, gap: 12 },
   secao: { fontSize: 18, fontWeight: "800", color: colors.textPrimary, marginTop: 6 },
-  card: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, ...sombra },
+  card: { ...vidro(colors), borderRadius: 20, paddingHorizontal: 16 },
   linha: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   linhaDivisor: { borderBottomWidth: 1, borderBottomColor: colors.border },
   icone: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.verdeSuave, alignItems: "center", justifyContent: "center" },

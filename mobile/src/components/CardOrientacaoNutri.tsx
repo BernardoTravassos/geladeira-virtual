@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, LayoutAnimation, Platform, StyleSheet, Text, TouchableOpacity, UIManager, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useCores } from "../theme/tema";
-import { sombra } from "../theme/colors";
+import { sombra, vidro } from "../theme/colors";
 import type { Cores } from "../theme/colors";
 import { ORIENTACAO_NUTRICIONISTA as o } from "../mocks/orientacaoNutricionista";
 
@@ -175,7 +175,7 @@ function Linha({ texto, icone, cor, styles }: { texto: string; icone: keyof type
 
 const criarStyles = (colors: Cores) =>
   StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 16, gap: 12 },
+    card: { ...vidro(colors), borderRadius: 20, padding: 16, gap: 12 },
     topo: { flexDirection: "row", alignItems: "center", gap: 12 },
     avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
     avatarTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },

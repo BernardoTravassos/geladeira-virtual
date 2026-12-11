@@ -5,7 +5,8 @@ import FundoFuturista from "./FundoFuturista";
 import { HUD } from "./hud";
 
 /** Painel que sobe de baixo por cima do vídeo, com abas e brilho de HUD. */
-export default function Folha({ aberta, aoFechar, titulo, abas, aba, aoTrocar, children, bottom }: {
+export default function Folha({ aberta, aoFechar, titulo, abas, aba, aoTrocar, children, bottom, fracao = 0.5 }: {
+  fracao?: number;
   aberta: boolean; aoFechar: () => void; titulo: string;
   abas?: { chave: string; rotulo: string; icone: any }[]; aba?: string; aoTrocar?: (c: string) => void;
   children: React.ReactNode; bottom: number;
@@ -16,7 +17,7 @@ export default function Folha({ aberta, aoFechar, titulo, abas, aba, aoTrocar, c
     Animated.timing(y, { toValue: aberta ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [aberta, y]);
   // metade do espaço acima dos botões: a outra metade continua mostrando a pessoa na chamada
-  const altura = Math.round((height - bottom) * 0.5);
+  const altura = Math.round((height - bottom) * fracao);
   return (
     <>
       {aberta && <Pressable style={[StyleSheet.absoluteFill, { bottom }]} onPress={aoFechar} accessibilityLabel="Fechar painel" />}

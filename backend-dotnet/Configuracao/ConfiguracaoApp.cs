@@ -21,6 +21,12 @@ public sealed class ConfiguracaoApp
     /// </summary>
     public ConfiguracaoLiveKit? LiveKit { get; init; }
 
+    /// <summary>
+    /// Armazenamento de fotos e vídeos (S3 ou Cloudflare R2). Nulo quando alguma variável S3_* falta:
+    /// a API sobe normalmente e só o envio de mídia do nutricionista fica indisponível.
+    /// </summary>
+    public ConfiguracaoMidia? Midia { get; init; }
+
     /// <summary>Origens permitidas para CORS. Vazio = nenhuma (o app nativo não é afetado).</summary>
     public string[] CorsOrigins { get; init; } = [];
 
@@ -71,11 +77,23 @@ public sealed class ConfiguracaoApp
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
         Email = CarregarEmail(config),
         LiveKit = CarregarLiveKit(config),
+        Midia = CarregarMidia(config),
         ConfiarNoProxy = string.Equals(config["TRUST_PROXY"]?.Trim(), "true", StringComparison.OrdinalIgnoreCase),
         MostrarErros = !string.Equals(
             Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
             "Production", StringComparison.OrdinalIgnoreCase),
     };
+
+    private static ConfiguracaoMidia? CarregarMidia(IConfiguration config)
+    {
+        var endpoint = config["S3_ENDPOINT"]?.Trim().TrimEnd('/');
+        var bucket = config["S3_BUCKET"]?.Trim();
+        var chave = config["S3_ACCESS_KEY"]?.Trim();
+        var segredo = config["S3_SECRET_KEY"]?.Trim();
+        var publica = config["S3_PUBLIC_URL"]?.Trim().TrimEnd('/');
+        if (new[] { endpoint, bucket, chave, segredo, publica }.Any(string.IsNullOrEmpty)) return null;
+        return new ConfiguracaoMidia(endpoint!, bucket!, chave!, segredo!, publica!, config["S3_REGION"]?.Trim() is { Length: > 0 } r ? r : "auto");
+    }
 
     private static ConfiguracaoLiveKit? CarregarLiveKit(IConfiguration config)
     {
@@ -161,3 +179,6 @@ public sealed class ConfiguracaoApp
 
 /// <summary>Endereço do servidor LiveKit (wss://...) e o par de chaves que assina os tokens de sala.</summary>
 public sealed record ConfiguracaoLiveKit(string Url, string ApiKey, string ApiSecret);
+
+/// <summary>Credenciais do bucket S3-compatível. UrlPublica é a base por onde o app lê os arquivos.</summary>
+public sealed record ConfiguracaoMidia(string Endpoint, string Bucket, string AccessKey, string SecretKey, string UrlPublica, string Regiao);

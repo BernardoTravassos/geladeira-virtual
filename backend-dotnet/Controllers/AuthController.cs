@@ -307,6 +307,46 @@ public sealed class AuthController(
         return Ok(new { message = "Senha alterada com sucesso", token = jwt.Gerar(usuario.Id, usuario.TokenVersao) });
     }
 
+    /// <summary>
+    /// Exclui a conta e TODOS os dados da pessoa (LGPD art. 18 e exigência das lojas).
+    /// Pede a senha: um celular emprestado aberto não deve bastar para apagar tudo.
+    /// Apaga explicitamente, em uma transação, para não depender de cascata no banco.
+    /// </summary>
+    [HttpPost("delete-account")]
+    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
+    public async Task<IActionResult> ExcluirConta([FromBody] ExcluirContaRequest requisicao)
+    {
+        var id = UsuarioLogado;
+        var usuario = await banco.Usuarios.SingleOrDefaultAsync(u => u.Id == id);
+        if (usuario is null) return Unauthorized(new { error = "Sessão inválida" });
+
+        if (!ServicoSenha.Confere(requisicao.Senha, usuario.SenhaHash))
+        {
+            return BadRequest(new { error = "A senha está incorreta." });
+        }
+
+        await using var transacao = await banco.Database.BeginTransactionAsync();
+
+        await banco.AlimentoMicros.Where(m => banco.Alimentos.Any(a => a.Id == m.AlimentoId && a.UsuarioId == id)).ExecuteDeleteAsync();
+        await banco.Alimentos.Where(a => a.UsuarioId == id).ExecuteDeleteAsync();
+        await banco.RegistrosDia.Where(r => r.UsuarioId == id).ExecuteDeleteAsync();
+        await banco.Recompensas.Where(r => r.UsuarioId == id).ExecuteDeleteAsync();
+        await banco.Consultas.Where(c => c.UsuarioId == id).ExecuteDeleteAsync();
+        await banco.CodigosRecuperacao.Where(c => c.UsuarioId == id).ExecuteDeleteAsync();
+        await banco.Planos.Where(p => p.PacienteId == id).ExecuteDeleteAsync();
+        await banco.Vinculos.Where(v => v.NutricionistaId == id || v.PacienteId == id).ExecuteDeleteAsync();
+        await banco.Nutricionistas.Where(n => n.UsuarioId == id).ExecuteDeleteAsync();
+        await banco.Perfis.Where(p => p.UsuarioId == id).ExecuteDeleteAsync();
+        await banco.Assinaturas.Where(a => a.UsuarioId == id).ExecuteDeleteAsync();
+        await banco.Usuarios.Where(u => u.Id == id).ExecuteDeleteAsync();
+
+        await transacao.CommitAsync();
+        log.LogInformation("Conta excluída pela própria pessoa (usuário {Id})", id);
+
+        return Ok(new { message = "Conta e dados excluídos" });
+    }
+
     private Guid UsuarioLogado =>
         Guid.Parse(User.FindFirst(AutenticacaoExtensoes.ClaimUsuarioId)!.Value);
 

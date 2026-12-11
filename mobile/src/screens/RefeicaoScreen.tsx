@@ -1,3 +1,6 @@
+import { LinearGradient } from "expo-linear-gradient";
+import FundoVivo from "../components/FundoVivo";
+import { vidro } from "../theme/colors";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useEffect, useMemo, useState } from "react";
@@ -21,8 +24,23 @@ import { analisarPrato, AlimentoReconhecido, descreverFalhaDeRede, getProfile } 
 import { calcularMetas, PerfilApi } from "../utils/nutricao";
 import { avaliarRefeicao } from "../utils/avaliacao";
 import ConfirmarReconhecimento from "../components/ConfirmarReconhecimento";
+import PratoVisual from "../components/PratoVisual";
+import { descreverQuantidade, opcoesDeQuantidade, passoDeQuantidade } from "../utils/medidas";
+import { carregarCombos, carregarHabitos, Combo, Habitos, quandoFoi, removerCombo, salvarCombo } from "../utils/habitos";
+import { emojiDoAlimento, ehBebida } from "../utils/emojiAlimento";
+import { totais } from "../utils/refeicoes";
 
 const REGRA_GRAMAS = { artigoRotulo: "A quantidade", min: 1, max: 2000, unidade: "g", casas: 0 };
+
+// Cada refeição abre nas categorias que fazem sentido para ela; as demais vêm depois.
+const ORDEM_CATEGORIAS: Record<string, Categoria[]> = {
+  cafe: ["paes", "frutas", "laticinios", "proteinas", "bebidas", "carboidratos"],
+  "lanche-manha": ["frutas", "paes", "laticinios", "doces", "bebidas"],
+  almoco: ["carboidratos", "proteinas", "vegetais", "pratos", "frutas"],
+  "lanche-tarde": ["frutas", "paes", "laticinios", "doces", "bebidas"],
+  jantar: ["proteinas", "vegetais", "carboidratos", "pratos", "laticinios"],
+  ceia: ["laticinios", "frutas", "paes", "bebidas", "doces"],
+};
 
 const avaliacaoDe = (colors: Cores) => ({
   dentro: { fundo: colors.sucessoFundo, texto: colors.sucessoTexto, icone: "check-circle" as const },
@@ -71,7 +89,7 @@ export default function RefeicaoScreen({ navigation, route }: any) {
   const [erroAnalise, setErroAnalise] = useState("");
   // O que a IA reconheceu, aguardando a pessoa conferir ("Está certo" / "Editar") antes de entrar no prato.
   const [reconhecidos, setReconhecidos] = useState<{ lista: AlimentoReconhecido[]; confianca: "baixa" | "media" | "alta" } | null>(null);
-  const [categoria, setCategoria] = useState<Categoria | "meus">("carboidratos");
+  const [categoria, setCategoria] = useState<Categoria | "meus">(ORDEM_CATEGORIAS[chave]?.[0] ?? "carboidratos");
   // Alimentos que a pessoa criou (não estão no catálogo).
   const [meus, setMeus] = useState<Alimento[]>([]);
   const [criando, setCriando] = useState(false);
@@ -93,11 +111,21 @@ export default function RefeicaoScreen({ navigation, route }: any) {
   const [editando, setEditando] = useState<Alimento | null>(null);
   const [gramasTexto, setGramasTexto] = useState("");
   const [erroGramas, setErroGramas] = useState("");
+  // Atalhos: o que a pessoa costuma comer nesta refeição e os pratos que ela salvou.
+  const [habitos, setHabitos] = useState<Habitos>({ frequentes: [], ultimo: null });
+  const [combos, setCombos] = useState<Combo[]>([]);
+  const [salvandoCombo, setSalvandoCombo] = useState(false);
+  const [nomeCombo, setNomeCombo] = useState("");
 
   useEffect(() => {
     getProfile().then(setPerfil).catch(() => {}); // sem perfil, usa metas padrão
     carregarPersonalizados().then(setMeus);
+    carregarCombos().then(setCombos);
   }, []);
+
+  useEffect(() => {
+    carregarHabitos(chave).then(setHabitos);
+  }, [chave]);
 
   useEffect(() => {
     carregarDia().then((dia) => {
@@ -156,6 +184,14 @@ export default function RefeicaoScreen({ navigation, route }: any) {
     return { lista: achados.slice(0, 60), truncada: achados.length > 60 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busca, categoria, meusVisiveis, ordemServidor, versao]);
+
+  const categoriasOrdenadas = useMemo(() => {
+    const preferidas = ORDEM_CATEGORIAS[chave] ?? [];
+    return [...CATEGORIAS].sort((a, b) => {
+      const ia = preferidas.indexOf(a.chave), ib = preferidas.indexOf(b.chave);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+  }, [chave]);
 
   const total = totaisDoRegistro({ itens, estimativa });
   const usandoEstimativa = itens.length === 0 && !!estimativa;
@@ -247,6 +283,40 @@ export default function RefeicaoScreen({ navigation, route }: any) {
   async function escolherDaGaleria() {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6 });
     if (!r.canceled) novaFoto(r.assets[0].uri);
+  }
+
+  /** Põe no prato com a quantidade dada (a porção comum, por padrão), sem abrir nada. */
+  function adicionarRapido(al: Alimento, gramas: number = al.porcaoPadrao) {
+    setItens((atual) =>
+      atual.some((i) => i.alimentoId === al.id)
+        ? atual
+        : [...atual, { alimentoId: al.id, gramas: Math.max(1, Math.round(gramas)), ...(al.personalizado ? { personalizado: al } : {}) }],
+    );
+  }
+
+  /** Junta vários itens ao prato, sem repetir o que já está nele. */
+  function juntarAoPrato(novos: ItemPrato[]) {
+    setEstimativa(undefined);
+    setItens((atual) => {
+      const tem = new Set(atual.map((i) => i.alimentoId));
+      return [...atual, ...novos.filter((n) => !tem.has(n.alimentoId) && alimentoDoItem(n))];
+    });
+  }
+
+  async function guardarCombo() {
+    const nomeFinal = nomeCombo.trim();
+    if (nomeFinal.length < 2) return;
+    setCombos(await salvarCombo(nomeFinal, itens));
+    setSalvandoCombo(false);
+    setNomeCombo("");
+    feedback.sucesso("Refeição salva!", `"${nomeFinal}" agora é um atalho`, { atraso: 200 });
+  }
+
+  function apagarCombo(c: Combo) {
+    Alert.alert(`Remover "${c.nome}"?`, "O atalho some; as refeições que você já registrou continuam valendo.", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Remover", style: "destructive", onPress: async () => setCombos(await removerCombo(c.id)) },
+    ]);
   }
 
   function abrirGramas(al: Alimento) {
@@ -386,10 +456,14 @@ export default function RefeicaoScreen({ navigation, route }: any) {
     navigation.goBack();
   }
 
+  const opcoes = editando ? opcoesDeQuantidade(editando) : [];
+  const passo = editando ? passoDeQuantidade(editando) : 10;
+  const gramasAtuais = Number(gramasTexto.replace(",", ".")) || 0;
   const previa = editando ? nutrientes(editando, Number(gramasTexto.replace(",", ".")) || 0) : null;
 
   return (
     <View style={styles.screen}>
+      <FundoVivo />
       <ConfirmarReconhecimento
         visivel={reconhecidos !== null}
         fotoUri={fotoUri}
@@ -410,6 +484,17 @@ export default function RefeicaoScreen({ navigation, route }: any) {
         <Text style={styles.titulo}>{nome}</Text>
       </View>
 
+      <PratoVisual
+        itens={itens.flatMap((it) => {
+          const al = alimentoDoItem(it);
+          return al ? [{ id: it.alimentoId, nome: al.nome, emoji: emojiDoAlimento(al), bebida: ehBebida(al) }] : [];
+        })}
+        aoToque={(id) => {
+          const al = itens.map((i) => alimentoDoItem(i)).find((a) => a?.id === id);
+          if (al) abrirGramas(al);
+        }}
+      />
+
       <ScrollView contentContainerStyle={[styles.conteudo, { paddingBottom: 120 + (tecladoAberto ? alturaTeclado : insets.bottom) }]} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"} showsVerticalScrollIndicator={false}>
         {/* Foto do prato */}
         {fotoUri ? (
@@ -420,7 +505,8 @@ export default function RefeicaoScreen({ navigation, route }: any) {
             </TouchableOpacity>
           </View>
         ) : (
-          <TouchableOpacity style={styles.cta} activeOpacity={0.85} onPress={tirarFoto}>
+          <TouchableOpacity style={styles.ctaSombra} activeOpacity={0.85} onPress={tirarFoto}>
+            <LinearGradient colors={colors.acao} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cta}>
             <View style={styles.ctaIcone}>
               <Feather name="camera" size={22} color={colors.textoSobreMarca} />
             </View>
@@ -428,6 +514,7 @@ export default function RefeicaoScreen({ navigation, route }: any) {
               <Text style={styles.ctaTitulo}>Fotografar o prato</Text>
               <Text style={styles.ctaSub}>Registre a refeição com uma foto</Text>
             </View>
+            </LinearGradient>
           </TouchableOpacity>
         )}
         <TouchableOpacity onPress={escolherDaGaleria} style={styles.galeria}>
@@ -491,7 +578,15 @@ export default function RefeicaoScreen({ navigation, route }: any) {
 
         {itens.length > 0 && (
           <>
-            <Text style={styles.secao}>No seu prato</Text>
+            <View style={styles.secaoLinha}>
+              <Text style={[styles.secao, { marginTop: 0, marginBottom: 0 }]}>No seu prato</Text>
+              {itens.length >= 2 && (
+                <TouchableOpacity onPress={() => { setNomeCombo(""); setSalvandoCombo(true); }} style={styles.salvarCombo} accessibilityRole="button" accessibilityLabel="Salvar este prato como atalho">
+                  <Feather name="bookmark" size={14} color={colors.primary} />
+                  <Text style={styles.salvarComboTxt}>Salvar como atalho</Text>
+                </TouchableOpacity>
+              )}
+            </View>
             <View style={styles.card}>
               {itens.map((it, i) => {
                 const al = alimentoDoItem(it);
@@ -506,11 +601,74 @@ export default function RefeicaoScreen({ navigation, route }: any) {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.linhaNome}>{al.nome}</Text>
                       <Text style={styles.linhaInfo}>
-                        {it.gramas} g
+                        {descreverQuantidade(al, it.gramas)}{descreverQuantidade(al, it.gramas) !== `${Math.round(it.gramas)} g` ? ` · ${Math.round(it.gramas)} g` : ""}
                         {idsDaFoto.includes(it.alimentoId) || it.alimentoId.startsWith("foto-") ? " · reconhecido pela foto · toque para ajustar" : ""}
                       </Text>
                     </View>
                     <Text style={styles.linhaKcal}>{n.kcal} kcal</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </>
+        )}
+
+        {/* Atalhos: repetir, pratos salvos e o que costuma comer */}
+        {habitos.ultimo && itens.length === 0 && (
+          <TouchableOpacity
+            style={styles.repetir}
+            activeOpacity={0.8}
+            onPress={() => juntarAoPrato(habitos.ultimo!.itens)}
+            accessibilityRole="button"
+            accessibilityLabel={`Repetir ${nome} de ${quandoFoi(habitos.ultimo.dia)}`}
+          >
+            <View style={styles.repetirIcone}><Feather name="repeat" size={18} color={colors.primary} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.repetirTitulo}>Repetir {nome.toLowerCase()} de {quandoFoi(habitos.ultimo.dia)}</Text>
+              <Text style={styles.repetirSub} numberOfLines={1}>
+                {habitos.ultimo.itens.map((i) => alimentoDoItem(i)?.nome.split(",")[0]).filter(Boolean).join(", ")} · {Math.round(totais(habitos.ultimo.itens).kcal)} kcal
+              </Text>
+            </View>
+            <Feather name="plus-circle" size={20} color={colors.primary} />
+          </TouchableOpacity>
+        )}
+        {combos.length > 0 && (
+          <>
+            <Text style={styles.secaoPequena}>Minhas refeições</Text>
+            <View style={styles.grade}>
+              {combos.map((c) => (
+                <TouchableOpacity
+                  key={c.id}
+                  onPress={() => juntarAoPrato(c.itens)}
+                  onLongPress={() => apagarCombo(c)}
+                  style={styles.chip}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${c.nome}, ${Math.round(totais(c.itens).kcal)} calorias. Segure para remover`}
+                >
+                  <Feather name="bookmark" size={13} color={colors.primary} />
+                  <Text style={styles.chipTxt}>{c.nome} · {Math.round(totais(c.itens).kcal)} kcal</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
+        {habitos.frequentes.length > 0 && (
+          <>
+            <Text style={styles.secaoPequena}>Você costuma comer</Text>
+            <View style={styles.grade}>
+              {habitos.frequentes.map((it) => {
+                const al = alimentoDoItem(it);
+                if (!al) return null;
+                const marcado = gramasDe(al.id) !== undefined;
+                return (
+                  <TouchableOpacity
+                    key={it.alimentoId}
+                    onPress={() => (marcado ? abrirGramas(al) : adicionarRapido(al, it.gramas))}
+                    style={[styles.chip, marcado && styles.chipMarcado]}
+                    accessibilityLabel={`${al.nome}, ${descreverQuantidade(al, it.gramas)}${marcado ? ", já no prato" : ""}`}
+                  >
+                    {marcado && <Feather name="check" size={14} color="#fff" />}
+                    <Text style={[styles.chipTxt, marcado && styles.chipTxtMarcado]}>{al.nome.split(",")[0]} · {descreverQuantidade(al, it.gramas)}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -539,7 +697,7 @@ export default function RefeicaoScreen({ navigation, route }: any) {
 
         {busca === "" && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.abas}>
-            {CATEGORIAS.map((c) => (
+            {categoriasOrdenadas.map((c) => (
               <TouchableOpacity
                 key={c.chave}
                 onPress={() => setCategoria(c.chave)}
@@ -559,6 +717,7 @@ export default function RefeicaoScreen({ navigation, route }: any) {
           </ScrollView>
         )}
 
+        <Text style={styles.dicaBusca}>Toque para pôr no prato. Toque de novo para mudar a quantidade.</Text>
         <View style={styles.grade}>
           {lista.length === 0 && (
             <Text style={styles.vazio}>
@@ -571,7 +730,7 @@ export default function RefeicaoScreen({ navigation, route }: any) {
             return (
               <TouchableOpacity
                 key={al.id}
-                onPress={() => abrirGramas(al)}
+                onPress={() => (marcado ? abrirGramas(al) : adicionarRapido(al))}
                 onLongPress={al.personalizado ? () => removerPersonalizado(al) : undefined}
                 style={[styles.chip, marcado && styles.chipMarcado]}
                 accessibilityLabel={`${al.nome}${marcado ? `, ${g} gramas` : ""}`}
@@ -644,10 +803,10 @@ export default function RefeicaoScreen({ navigation, route }: any) {
                       <Feather name="x" size={20} color={colors.textSecondary} />
                     </TouchableOpacity>
                   </View>
-                  <Text style={styles.folhaPergunta}>Quantas gramas você colocou?</Text>
+                  <Text style={styles.folhaPergunta}>Quanto você comeu?</Text>
 
                   <View style={styles.ajuste}>
-                    <TouchableOpacity style={styles.ajusteBtn} onPress={() => ajustar(-10)}>
+                    <TouchableOpacity style={styles.ajusteBtn} onPress={() => ajustar(-passo)}>
                       <Feather name="minus" size={18} color={colors.primary} />
                     </TouchableOpacity>
                     <View style={styles.campoGramas}>
@@ -662,15 +821,29 @@ export default function RefeicaoScreen({ navigation, route }: any) {
                       />
                       <Text style={styles.gramasUn}>g</Text>
                     </View>
-                    <TouchableOpacity style={styles.ajusteBtn} onPress={() => ajustar(10)}>
+                    <TouchableOpacity style={styles.ajusteBtn} onPress={() => ajustar(passo)}>
                       <Feather name="plus" size={18} color={colors.primary} />
                     </TouchableOpacity>
                   </View>
 
-                  {editando && (
-                    <TouchableOpacity onPress={() => { setGramasTexto(String(editando.porcaoPadrao)); setErroGramas(""); }}>
-                      <Text style={styles.sugerida}>Usar porção comum: {editando.porcaoPadrao} g</Text>
-                    </TouchableOpacity>
+                  {opcoes.length > 0 && (
+                    <View style={styles.opcoesQtd}>
+                      {opcoes.map((o) => {
+                        const ativa = Math.abs(gramasAtuais - o.gramas) < 0.5;
+                        return (
+                          <TouchableOpacity
+                            key={o.rotulo}
+                            onPress={() => { setGramasTexto(String(o.gramas)); setErroGramas(""); }}
+                            style={[styles.opcaoQtd, ativa && styles.opcaoQtdAtiva]}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${o.rotulo}, ${o.gramas} gramas`}
+                          >
+                            <Text style={[styles.opcaoQtdTxt, ativa && styles.opcaoQtdTxtAtiva]}>{o.rotulo}</Text>
+                            <Text style={[styles.opcaoQtdG, ativa && styles.opcaoQtdTxtAtiva]}>{o.gramas} g</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   )}
                   {editando?.medida && <Text style={styles.previa}>Dica: {editando.medida}</Text>}
                   {erroGramas !== "" && <Text style={styles.erro}>{erroGramas}</Text>}
@@ -808,6 +981,44 @@ export default function RefeicaoScreen({ navigation, route }: any) {
         </KeyboardAvoidingView>
         <BarraTeclado />
       </Modal>
+
+      {/* Nome do atalho */}
+      <Modal visible={salvandoCombo} transparent animationType="slide" onRequestClose={() => setSalvandoCombo(false)}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <View style={styles.fundoModal}>
+              <TouchableWithoutFeedback>
+                <View style={[styles.folha, { paddingBottom: 34 + insets.bottom }]}>
+                  <View style={styles.folhaTopo}>
+                    <Text style={styles.folhaTitulo}>Salvar como atalho</Text>
+                    <TouchableOpacity onPress={() => setSalvandoCombo(false)} accessibilityLabel="Fechar">
+                      <Feather name="x" size={20} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={styles.folhaPergunta}>Dê um nome a este prato e use quando quiser, com um toque.</Text>
+                  <TextInput
+                    style={styles.campoTexto}
+                    value={nomeCombo}
+                    onChangeText={setNomeCombo}
+                    placeholder="Ex.: Meu café de sempre"
+                    placeholderTextColor={colors.textSecondary}
+                    maxLength={40}
+                    autoFocus
+                    returnKeyType="done"
+                    onSubmitEditing={guardarCombo}
+                  />
+                  <Text style={styles.previa}>
+                    {itens.length} {itens.length === 1 ? "alimento" : "alimentos"} · {Math.round(total.kcal)} kcal
+                  </Text>
+                  <TouchableOpacity style={[styles.salvar, nomeCombo.trim().length < 2 && { opacity: 0.5 }]} onPress={guardarCombo} activeOpacity={0.85} disabled={nomeCombo.trim().length < 2}>
+                    <Text style={styles.salvarTxt}>Salvar atalho</Text>
+                  </TouchableOpacity>
+                </View>
+              </TouchableWithoutFeedback>
+            </View>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -815,11 +1026,12 @@ export default function RefeicaoScreen({ navigation, route }: any) {
 const criarStyles = (colors: Cores) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   topo: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 56, paddingHorizontal: 20, paddingBottom: 8 },
-  voltar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  voltar: { width: 36, height: 36, borderRadius: 18, ...vidro(colors), alignItems: "center", justifyContent: "center" },
   topoIcone: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.verdeSuave, alignItems: "center", justifyContent: "center" },
   titulo: { fontSize: 22, fontWeight: "800", color: colors.textPrimary },
   conteudo: { padding: 20, paddingBottom: 120 },
-  cta: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.botao, borderRadius: 18, padding: 18 },
+  cta: { flexDirection: "row", alignItems: "center", gap: 14, borderWidth: 1.5, borderColor: "#FFA04D", borderRadius: 18, padding: 18 },
+  ctaSombra: { borderRadius: 18, boxShadow: "0px 8px 20px rgba(232,93,4,0.32)" },
   ctaIcone: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
   ctaTitulo: { color: colors.textoSobreMarca, fontSize: 17, fontWeight: "700" },
   ctaSub: { color: "rgba(250,249,244,0.8)", fontSize: 13, marginTop: 2 },
@@ -830,10 +1042,10 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   galeriaTxt: { color: colors.primary, fontWeight: "600", fontSize: 14 },
   aviso: { color: colors.textSecondary, fontSize: 12, lineHeight: 17 },
   secao: { fontSize: 17, fontWeight: "700", color: colors.textPrimary, marginTop: 24, marginBottom: 10 },
-  busca: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, height: 46 },
+  busca: { flexDirection: "row", alignItems: "center", gap: 8, ...vidro(colors), borderRadius: 14, paddingHorizontal: 14, height: 46 },
   buscaInput: { flex: 1, fontSize: 15, color: colors.textPrimary },
   abas: { gap: 8, paddingVertical: 12 },
-  aba: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  aba: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, ...vidro(colors) },
   abaAtiva: { backgroundColor: colors.botao, borderColor: colors.primary },
   abaTxt: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
   abaTxtAtiva: { color: "#fff" },
@@ -852,11 +1064,11 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   segmentoTxt: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
   segmentoTxtAtivo: { color: colors.primary },
   vazio: { color: colors.textSecondary, paddingVertical: 12 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 22, ...vidro(colors) },
   chipMarcado: { backgroundColor: colors.primaryLight, borderColor: colors.primaryLight },
   chipTxt: { fontSize: 14, color: colors.textPrimary, fontWeight: "500" },
   chipTxtMarcado: { color: "#fff", fontWeight: "700" },
-  card: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 },
+  card: { ...vidro(colors), borderRadius: 16, paddingHorizontal: 16 },
   linha: { flexDirection: "row", alignItems: "center", paddingVertical: 12 },
   linhaDivisor: { borderBottomWidth: 1, borderBottomColor: colors.border },
   linhaNome: { fontSize: 15, fontWeight: "600", color: colors.textPrimary },
@@ -867,7 +1079,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   analiseErro: { backgroundColor: colors.erroFundo, borderRadius: 12, padding: 12, marginTop: 6, gap: 6 },
   analiseErroTxt: { color: colors.erroTexto, fontSize: 13, lineHeight: 18 },
   tentar: { color: colors.primary, fontWeight: "700", fontSize: 13 },
-  estimativa: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 6, gap: 4 },
+  estimativa: { ...vidro(colors), borderRadius: 16, padding: 16, marginTop: 6, gap: 4 },
   estimativaTitulo: { fontSize: 12, fontWeight: "700", color: colors.textSecondary, textTransform: "uppercase", letterSpacing: 0.6 },
   estimativaKcal: { fontSize: 26, fontWeight: "800", color: colors.textPrimary },
   estimativaMacros: { fontSize: 13, color: colors.textPrimary },
@@ -899,5 +1111,19 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   erro: { textAlign: "center", color: colors.erroTexto, fontSize: 13 },
   previa: { textAlign: "center", color: colors.textSecondary, fontSize: 13 },
   remover: { alignItems: "center", paddingVertical: 6 },
+  secaoLinha: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 24, marginBottom: 10 },
+  secaoPequena: { fontSize: 13, fontWeight: "700", color: colors.textSecondary, textTransform: "uppercase", letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
+  salvarCombo: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: colors.verdeSuave },
+  salvarComboTxt: { fontSize: 12, fontWeight: "700", color: colors.primary },
+  repetir: { flexDirection: "row", alignItems: "center", gap: 12, ...vidro(colors), borderRadius: 16, padding: 12, marginTop: 14 },
+  repetirIcone: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.verdeSuave, alignItems: "center", justifyContent: "center" },
+  repetirTitulo: { fontSize: 14, fontWeight: "700", color: colors.textPrimary },
+  repetirSub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  opcoesQtd: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },
+  opcaoQtd: { alignItems: "center", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, ...vidro(colors) },
+  opcaoQtdAtiva: { backgroundColor: colors.botao, borderColor: colors.primary },
+  opcaoQtdTxt: { fontSize: 13, fontWeight: "700", color: colors.textPrimary },
+  opcaoQtdG: { fontSize: 11, color: colors.textSecondary, marginTop: 1 },
+  opcaoQtdTxtAtiva: { color: "#fff" },
   removerTxt: { color: colors.erroTexto, fontWeight: "600", fontSize: 14 },
 });

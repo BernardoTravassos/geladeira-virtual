@@ -1,3 +1,5 @@
+import FundoVivo from "../components/FundoVivo";
+import { vidro } from "../theme/colors";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -170,6 +172,7 @@ export default function HistoricoScreen({ navigation, route }: any) {
 
   return (
     <View style={styles.screen}>
+      <FundoVivo />
       <View style={styles.topo}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.voltar} accessibilityLabel="Voltar">
           <Feather name="arrow-left" size={20} color={colors.primary} />
@@ -362,9 +365,9 @@ function Kpi({ valor, rotulo }: { valor: string; rotulo: string }) {
 const criarStyles = (colors: Cores) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   topo: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 56, paddingHorizontal: 20, paddingBottom: 12 },
-  voltar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  voltar: { width: 36, height: 36, borderRadius: 18, ...vidro(colors), alignItems: "center", justifyContent: "center" },
   titulo: { fontSize: 22, fontWeight: "800", color: colors.textPrimary },
-  abas: { flexDirection: "row", marginHorizontal: 20, padding: 4, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  abas: { flexDirection: "row", marginHorizontal: 20, padding: 4, borderRadius: 14, ...vidro(colors) },
   aba: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: "center" },
   abaAtiva: { backgroundColor: colors.botao },
   abaTxt: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
@@ -374,11 +377,11 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   exemplo: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: colors.avisoFundo, borderRadius: 10, padding: 10 },
   exemploTxt: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.avisoTexto },
   kpis: { flexDirection: "row", gap: 10 },
-  kpi: { flex: 1, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 12 },
+  kpi: { flex: 1, ...vidro(colors), borderRadius: 14, padding: 12 },
   kpiValor: { fontSize: 20, fontWeight: "800", color: colors.textPrimary },
   kpiRotulo: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
   secao: { fontSize: 14, fontWeight: "700", color: colors.textPrimary, marginTop: 8 },
-  card: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16 },
+  card: { ...vidro(colors), borderRadius: 16, padding: 16 },
   link: { color: colors.primary, fontWeight: "700", fontSize: 14 },
   dupla: { flexDirection: "row", gap: 8 },
   duplaItem: { flex: 1 },

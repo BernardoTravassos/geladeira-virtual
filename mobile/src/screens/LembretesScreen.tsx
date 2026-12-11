@@ -1,3 +1,4 @@
+import FundoVivo from "../components/FundoVivo";
 import React, { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -5,7 +6,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
-import { sombra } from "../theme/colors";
+import { sombra, vidro } from "../theme/colors";
 import { useFeedback } from "../components/Feedback";
 import {
   carregarPreferencias, enviarTeste, formatarHora, lembretesDisponiveis, pedirPermissao, PADRAO, salvarPreferencias, type Preferencias,
@@ -47,6 +48,7 @@ export default function LembretesScreen({ navigation }: any) {
 
   return (
     <View style={styles.tela}>
+      <FundoVivo />
       <ScrollView contentContainerStyle={[styles.conteudo, { paddingBottom: 36 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         <View style={styles.topo}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.voltar} accessibilityLabel="Voltar">
@@ -141,12 +143,12 @@ const criarStyles = (colors: Cores) =>
     tela: { flex: 1, backgroundColor: colors.background },
     conteudo: { padding: 20, paddingTop: 52, gap: 14 },
     topo: { flexDirection: "row", alignItems: "center", gap: 14 },
-    voltar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+    voltar: { width: 38, height: 38, borderRadius: 19, ...vidro(colors), alignItems: "center", justifyContent: "center" },
     titulo: { fontSize: 22, fontWeight: "800", color: colors.textPrimary },
     sub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
     aviso: { flexDirection: "row", gap: 10, backgroundColor: "#FFF1DC", borderRadius: 14, padding: 12, alignItems: "flex-start" },
     avisoTxt: { flex: 1, fontSize: 12, lineHeight: 17, color: "#7A4308" },
-    card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 16 },
+    card: { ...vidro(colors), borderRadius: 20, padding: 16 },
     linha: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
     icone: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
     linhaTitulo: { fontSize: 15, fontWeight: "700", color: colors.textPrimary },

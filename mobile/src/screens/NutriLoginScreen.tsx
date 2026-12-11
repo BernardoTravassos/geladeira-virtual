@@ -1,3 +1,5 @@
+import { LinearGradient } from "expo-linear-gradient";
+import FundoVivo from "../components/FundoVivo";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useState, useMemo } from "react";
@@ -63,7 +65,8 @@ export default function NutriLoginScreen({ navigation }: any) {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={[styles.hero, cadastro && { flex: 0.28 }]}>
+      <FundoVivo />
+      <LinearGradient colors={colors.cabecalho} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, cadastro && { flex: 0.28 }]}>
         <TouchableOpacity
           onPress={() => navigation.replace("Login")}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -80,7 +83,7 @@ export default function NutriLoginScreen({ navigation }: any) {
         <Text style={styles.subtitulo}>
           Alimentação, gasto calórico e evolução — tudo em um lugar
         </Text>
-      </View>
+      </LinearGradient>
 
       <View style={styles.card}>
         {cadastro && (
@@ -126,7 +129,7 @@ export default function NutriLoginScreen({ navigation }: any) {
 
 const criarStyles = (colors: Cores) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  hero: { flex: 0.52, backgroundColor: colors.botao, justifyContent: "space-between", padding: 24, paddingTop: 56 },
+  hero: { flex: 0.52, justifyContent: "space-between", padding: 24, paddingTop: 56 },
   selo: {
     flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start",
     backgroundColor: colors.background, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999,

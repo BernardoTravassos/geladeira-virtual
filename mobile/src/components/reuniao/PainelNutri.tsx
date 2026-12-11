@@ -23,6 +23,7 @@ type Props = {
   aoComando: (c: Comando) => void;
   situacao: { ok: boolean; texto: string } | null;
   aoSituacao: (s: { ok: boolean; texto: string }) => void;
+  aoGirar: (graus: number) => void;
 };
 
 /** Todas as refeições aparecem para o nutricionista, inclusive as vazias, para poder preencher. */
@@ -88,7 +89,7 @@ export default function PainelNutri(p: Props) {
     <PainelCompartilhado aberta={p.aberta} aoFechar={p.aoFechar} bottom={p.bottom} editavel estado={p.estado} aoMudar={p.aoMudar}
       titulo={`${p.nomePaciente.split(" ")[0]} · ${p.resumo ? "ao vivo" : "servidor"}`} resumo={p.resumo} metasBase={base}
       metaCombinada={p.metaCombinada} diario={diario} aoCombinar={combinar} nomePaciente={p.nomePaciente}
-      dados={p.dados} aoComando={p.aoComando} aoEditarPlano={editarPlano} situacao={p.situacao} />
+      dados={p.dados} aoComando={p.aoComando} aoEditarPlano={editarPlano} situacao={p.situacao} perfil={perfil} aoGirar={p.aoGirar} />
   );
 }
 

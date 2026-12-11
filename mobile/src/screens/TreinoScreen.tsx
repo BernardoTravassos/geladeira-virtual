@@ -1,3 +1,4 @@
+import FundoVivo from "../components/FundoVivo";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useCallback, useEffect, useRef, useState, useMemo } from "react";
@@ -7,9 +8,9 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sombra, degrade } from "../theme/colors";
+import { sombra, degrade, vidro } from "../theme/colors";
 import CardAtividade from "../components/CardAtividade";
-import { getProfile } from "../services/api";
+import { getProfile, perfilRapido } from "../services/api";
 import { carregarDia, totaisDoRegistro } from "../utils/refeicoes";
 import { lerSaudeDeDatas, SaudeDoDia } from "../utils/saude";
 import { useChaveDoDia } from "../utils/dia";
@@ -62,16 +63,21 @@ export default function TreinoScreen({ navigation }: any) {
     useCallback(() => {
       let ativo = true;
       (async () => {
-        const perfil = await getProfile().catch(() => null);
-        const peso = Number(perfil?.peso_kg) || 70;
-        const dia = await carregarDia();
         const hoje = new Date();
         const datas = Array.from({ length: 7 }, (_, i) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - (6 - i)));
-        const saude = await lerSaudeDeDatas(datas, peso);
-        if (!ativo) return;
-        setPesoKg(peso);
-        setConsumidas(Object.values(dia).reduce((s, r) => s + totaisDoRegistro(r).kcal, 0));
-        setSemana(datas.map((data, i) => ({ data, saude: saude[i] })));
+        // Lê tudo o que é local (rápido) sem esperar a rede; o perfil entra depois só para afinar o peso.
+        const montar = async (peso: number) => {
+          const [dia, saude] = await Promise.all([carregarDia(), lerSaudeDeDatas(datas, peso)]);
+          if (!ativo) return;
+          setPesoKg(peso);
+          setConsumidas(Object.values(dia).reduce((t, r) => t + totaisDoRegistro(r).kcal, 0));
+          setSemana(datas.map((data, i) => ({ data, saude: saude[i] })));
+        };
+        const pesoDe = (p: any) => Number(p?.peso_kg) || 70;
+        const emMemoria = perfilRapido();
+        await montar(pesoDe(emMemoria));
+        const perfil = await getProfile().catch(() => null);
+        if (ativo && perfil && pesoDe(perfil) !== pesoDe(emMemoria)) await montar(pesoDe(perfil));
       })();
       return () => { ativo = false; };
     }, [chaveDia, versao]),
@@ -81,8 +87,9 @@ export default function TreinoScreen({ navigation }: any) {
 
   return (
     <View style={styles.tela}>
+      <FundoVivo />
       <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <LinearGradient colors={colors.cabecalho} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.decoracao} />
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.voltar} accessibilityLabel="Voltar">
             <Feather name="arrow-left" size={20} color="#fff" />
@@ -147,7 +154,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   sub: { fontSize: 13, color: "rgba(255,255,255,0.8)", marginTop: 4 },
   corpo: { padding: 20, gap: 14 },
   secao: { fontSize: 18, fontWeight: "800", color: colors.textPrimary, marginTop: 4 },
-  card: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, ...sombra },
+  card: { ...vidro(colors), borderRadius: 20 },
   semana: { flexDirection: "row", justifyContent: "space-between", padding: 16 },
   dia: { alignItems: "center", gap: 8 },
   bolha: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.background, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" },

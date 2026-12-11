@@ -168,9 +168,21 @@ function paraFormatoDaApi(d: any) {
 }
 
 // Retorna o perfil do usuário logado, ou null se ele ainda não preencheu o wizard (404).
+// Último perfil lido nesta sessão. As telas mostram isto na hora e atualizam quando a rede responde,
+// em vez de ficarem em branco esperando o servidor (que pode levar até o timeout).
+let perfilEmMemoria: any = null;
+export const perfilRapido = () => perfilEmMemoria;
+export const limparPerfilRapido = () => { perfilEmMemoria = null; };
+
 export async function getProfile() {
   const perfil = await buscarPerfil();
   if (!perfil) return perfil;
+  const final = await comMetasDoNutri(perfil);
+  perfilEmMemoria = final;
+  return final;
+}
+
+async function comMetasDoNutri(perfil: any) {
   // Metas combinadas com o nutricionista (guardadas junto do vínculo, ver utils/planoNutri.ts).
   try {
     const bruto = await AsyncStorage.getItem("@geladeira:vinculoNutri");
@@ -407,6 +419,16 @@ export async function getConta(): Promise<{ email: string }> {
   const token = await AsyncStorage.getItem("@geladeira:token");
   const response = await api.get("/auth/me", { headers: { Authorization: `Bearer ${token}` } });
   return response.data;
+}
+
+/**
+ * Exclui a conta e todos os dados no servidor (exige a senha). Em demonstração
+ * não há servidor, então só segue para a limpeza local.
+ */
+export async function excluirConta(senha: string) {
+  if (DEV.MODO_DEMO) return;
+  const token = await AsyncStorage.getItem("@geladeira:token");
+  await api.post("/auth/delete-account", { senha }, { headers: { Authorization: `Bearer ${token}` } });
 }
 
 /**

@@ -1,3 +1,4 @@
+import { vidro } from "../theme/colors";
 import React, { useCallback, useMemo, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -108,7 +109,7 @@ export default function CardMeuNutricionista() {
 }
 
 const criarStyles = (colors: Cores) => StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 14, gap: 12 },
+  card: { ...vidro(colors), borderRadius: 16, padding: 14, gap: 12 },
   linha: { flexDirection: "row", alignItems: "center", gap: 12 },
   icone: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.verdeSuave, alignItems: "center", justifyContent: "center" },
   valor: { fontSize: 14, fontWeight: "700", color: colors.textPrimary },

@@ -104,3 +104,11 @@ public sealed class AlterarSenhaRequest
     [RegularExpression(@"^[\s\S]*[A-ZÀ-ÖØ-Þ][\s\S]*$", ErrorMessage = "A senha precisa ter pelo menos uma letra maiúscula")]
     public string NovaSenha { get; set; } = "";
 }
+
+/// <summary>Exclusão de conta: exige a senha atual.</summary>
+public sealed class ExcluirContaRequest
+{
+    [Required(ErrorMessage = "Informe a senha")]
+    [MaxLength(72, ErrorMessage = "Senha longa demais")]
+    public string Senha { get; set; } = "";
+}

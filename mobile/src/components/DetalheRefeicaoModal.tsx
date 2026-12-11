@@ -21,7 +21,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCores } from "../theme/tema";
-import { sombra } from "../theme/colors";
+import { sombra, vidro } from "../theme/colors";
 import type { Cores } from "../theme/colors";
 import type { OrientacaoRefeicao } from "../mocks/orientacaoNutricionista";
 import { AlimentoDaFoto, detalharFoto, detalharItem, detalharRefeicao, formatarQuantidade, ItemDetalhado, ItemPlano, MicroValor } from "../utils/refeicaoDetalhe";
@@ -673,7 +673,7 @@ const criarStyles = (colors: Cores) =>
     titulo: { fontSize: 20, fontWeight: "800", color: colors.textPrimary },
     sub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
     fechar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.fundoSuave, alignItems: "center", justifyContent: "center" },
-    totais: { flexDirection: "row", gap: 14, alignItems: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 14 },
+    totais: { flexDirection: "row", gap: 14, alignItems: "center", ...vidro(colors), borderRadius: 18, padding: 14 },
     kcalBloco: { alignItems: "center", minWidth: 96 },
     kcalValor: { fontSize: 36, fontWeight: "800", color: colors.primary },
     kcalRotulo: { fontSize: 12, fontWeight: "700", color: colors.textSecondary, marginTop: -4 },
@@ -685,7 +685,7 @@ const criarStyles = (colors: Cores) =>
     barra: { flexDirection: "row", height: 10, borderRadius: 5, overflow: "hidden", backgroundColor: colors.border },
     barraLegenda: { fontSize: 11, color: colors.textSecondary },
     secao: { fontSize: 12, fontWeight: "800", color: colors.primary, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: -6 },
-    item: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 14, gap: 10 },
+    item: { ...vidro(colors), borderRadius: 18, padding: 14, gap: 10 },
     itemTopo: { flexDirection: "row", alignItems: "center", gap: 12 },
     ilustracao: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.verdeSuave, alignItems: "center", justifyContent: "center" },
     emoji: { fontSize: 30 },
@@ -714,7 +714,7 @@ const criarStyles = (colors: Cores) =>
     microValor: { fontSize: 12, color: colors.textPrimary, fontWeight: "700" },
     microVd: { color: colors.textSecondary, fontWeight: "500" },
     tipo: { color: colors.textSecondary, fontWeight: "500", fontSize: 11 },
-    cartao: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 14 },
+    cartao: { ...vidro(colors), borderRadius: 18, paddingHorizontal: 14 },
     linhaMicro: { paddingVertical: 10 },
     linhaMicroTopo: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginBottom: 6 },
     trilho: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: "hidden" },

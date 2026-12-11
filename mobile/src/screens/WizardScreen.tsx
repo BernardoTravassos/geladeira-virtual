@@ -1,3 +1,4 @@
+import FundoVivo from "../components/FundoVivo";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
 import React, { useState, useMemo } from "react";
@@ -331,6 +332,7 @@ export default function WizardScreen({ navigation }: any) {
       style={styles.raiz}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      <FundoVivo />
       {/* Tocar fora do campo fecha o teclado. Os botões de dentro seguem funcionando. */}
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View style={[styles.container, { paddingBottom: 24 + insets.bottom }]}>
@@ -533,7 +535,7 @@ export default function WizardScreen({ navigation }: any) {
 
 const criarStyles = (colors: Cores) => StyleSheet.create({
   raiz: { flex: 1, backgroundColor: colors.background },
-  container: { flex: 1, backgroundColor: colors.background, padding: 24 },
+  container: { flex: 1, padding: 24 },
   topBar: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 20 },
   progressTrack: {
     flex: 1,
@@ -555,6 +557,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 15,
     color: colors.textPrimary,
+    backgroundColor: colors.surface,
   },
   opcao: {
     borderWidth: 1.5,

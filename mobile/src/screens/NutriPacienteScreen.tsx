@@ -1,6 +1,7 @@
+import FundoVivo from "../components/FundoVivo";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
-import { sombra } from "../theme/colors";
+import { sombra, vidro } from "../theme/colors";
 import React, { useEffect, useMemo, useState } from "react";
 import { useFeedback } from "../components/Feedback";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -114,6 +115,7 @@ export default function NutriPacienteScreen({ route, navigation }: any) {
 
   return (
     <KeyboardAvoidingView style={styles.tela} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <FundoVivo />
       <ScrollView
         contentContainerStyle={[styles.conteudo, { paddingBottom: 36 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
@@ -437,14 +439,14 @@ const criarStyles = (colors: Cores) =>
     pilulaRotulo: { fontSize: 9, color: "rgba(255,255,255,0.75)", marginTop: 1 },
 
     abasFundo: { backgroundColor: colors.background, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 10 },
-    abas: { flexDirection: "row", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 4, gap: 2 },
+    abas: { flexDirection: "row", ...vidro(colors), borderRadius: 16, padding: 4, gap: 2 },
     aba: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, height: 38, borderRadius: 12 },
     abaAtiva: { backgroundColor: colors.primary },
     abaTxt: { fontSize: 12, fontWeight: "700", color: colors.textSecondary },
     abaTxtAtiva: { color: "#fff" },
 
     bloco: { paddingHorizontal: 20, gap: 12 },
-    card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 16, gap: 12 },
+    card: { ...vidro(colors), borderRadius: 20, padding: 16, gap: 12 },
     rotuloSecao: { fontSize: 11, color: colors.textSecondary, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.5 },
     rotuloMini: { fontSize: 11, color: colors.textSecondary, fontWeight: "700", marginTop: 4 },
     secao: { fontSize: 15, fontWeight: "800", color: colors.textPrimary, marginTop: 6 },
@@ -508,7 +510,7 @@ const criarStyles = (colors: Cores) =>
     sincronizado: { flexDirection: "row", alignItems: "center", gap: 4 },
     sincronizadoTxt: { fontSize: 10, color: colors.textSecondary },
     indicadores: { flexDirection: "row", gap: 8 },
-    indicador: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingVertical: 14, alignItems: "center", gap: 3 },
+    indicador: { flex: 1, ...vidro(colors), borderRadius: 16, paddingVertical: 14, alignItems: "center", gap: 3 },
     indicadorValor: { fontSize: 16, fontWeight: "800", color: colors.textPrimary, marginTop: 3 },
     indicadorRotulo: { fontSize: 9, color: colors.textSecondary },
     resumoSemana: { flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 },

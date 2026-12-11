@@ -177,6 +177,41 @@ namespace GeladeiraVirtual.Api.Dados.Migrations
                     b.ToTable("assinaturas", (string)null);
                 });
 
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.AvaliacaoNutri", b =>
+                {
+                    b.Property<Guid>("NutricionistaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("nutricionista_id");
+
+                    b.Property<Guid>("PacienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("paciente_id");
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("comentario");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<short>("Nota")
+                        .HasColumnType("smallint")
+                        .HasColumnName("nota");
+
+                    b.HasKey("NutricionistaId", "PacienteId");
+
+                    b.HasIndex("PacienteId");
+
+                    b.ToTable("avaliacoes_nutri", null, t =>
+                        {
+                            t.HasCheckConstraint("avaliacoes_nutri_nota_check", "nota between 1 and 5");
+                        });
+                });
+
             modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.CodigoRecuperacao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -306,6 +341,21 @@ namespace GeladeiraVirtual.Api.Dados.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("crn");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("FotoChave")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("foto_chave");
+
+                    b.Property<string>("FotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("foto_url");
 
                     b.Property<string>("Nome")
                         .IsRequired()
@@ -467,6 +517,81 @@ namespace GeladeiraVirtual.Api.Dados.Migrations
                     b.HasKey("PacienteId");
 
                     b.ToTable("planos_paciente", (string)null);
+                });
+
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.PostNutri", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("chave");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int?>("DuracaoSeg")
+                        .HasColumnType("integer")
+                        .HasColumnName("duracao_seg");
+
+                    b.Property<string>("Legenda")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("legenda");
+
+                    b.Property<Guid>("NutricionistaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("nutricionista_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NutricionistaId")
+                        .HasDatabaseName("ix_posts_nutri_nutricionista_id");
+
+                    b.ToTable("posts_nutri", (string)null);
+                });
+
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.RecompensaResgatada", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<int>("Marco")
+                        .HasColumnType("integer")
+                        .HasColumnName("marco");
+
+                    b.Property<DateTime>("ResgatadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("resgatado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("UsuarioId", "Marco")
+                        .HasName("recompensas_resgatadas_pkey");
+
+                    b.ToTable("recompensas_resgatadas", (string)null);
                 });
 
             modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.RegistroDia", b =>
@@ -653,6 +778,25 @@ namespace GeladeiraVirtual.Api.Dados.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.AvaliacaoNutri", b =>
+                {
+                    b.HasOne("GeladeiraVirtual.Api.Dados.Entidades.Usuario", "Nutricionista")
+                        .WithMany()
+                        .HasForeignKey("NutricionistaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GeladeiraVirtual.Api.Dados.Entidades.Usuario", "Paciente")
+                        .WithMany()
+                        .HasForeignKey("PacienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Nutricionista");
+
+                    b.Navigation("Paciente");
+                });
+
             modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.CodigoRecuperacao", b =>
                 {
                     b.HasOne("GeladeiraVirtual.Api.Dados.Entidades.Usuario", "Usuario")
@@ -709,6 +853,29 @@ namespace GeladeiraVirtual.Api.Dados.Migrations
                         .IsRequired();
 
                     b.Navigation("Paciente");
+                });
+
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.PostNutri", b =>
+                {
+                    b.HasOne("GeladeiraVirtual.Api.Dados.Entidades.Usuario", "Nutricionista")
+                        .WithMany()
+                        .HasForeignKey("NutricionistaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Nutricionista");
+                });
+
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.RecompensaResgatada", b =>
+                {
+                    b.HasOne("GeladeiraVirtual.Api.Dados.Entidades.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("recompensas_resgatadas_usuario_id_fkey");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.RegistroDia", b =>

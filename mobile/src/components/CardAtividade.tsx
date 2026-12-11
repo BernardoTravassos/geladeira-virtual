@@ -9,7 +9,7 @@ import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sombra } from "../theme/colors";
+import { sombra, vidro } from "../theme/colors";
 import BarraTeclado, { ID_BARRA_TECLADO } from "./BarraTeclado";
 import { useFeedback } from "./Feedback";
 import { useChaveDoDia, chaveData } from "../utils/dia";
@@ -300,7 +300,7 @@ function Roda({ rotulo, max, valor, onChange }: RodaProps) {
 }
 
 const criarStyles = (colors: Cores) => StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 12, ...sombra },
+  card: { ...vidro(colors), borderRadius: 20, padding: 16, gap: 12 },
   topo: { flexDirection: "row", alignItems: "center", gap: 12 },
   icone: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.verdeSuave, alignItems: "center", justifyContent: "center" },
   titulo: { fontSize: 15, fontWeight: "800", color: colors.textPrimary },

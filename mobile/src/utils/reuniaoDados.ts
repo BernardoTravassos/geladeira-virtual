@@ -6,6 +6,7 @@ import { lerSaudeDoDia } from "./saude";
 import { chaveData } from "./dia";
 import type { Comando, DadosPaciente } from "./reuniaoEdicao";
 import type { ItemPrato } from "./refeicoes";
+import type { EstadoCorpo } from "./corpo";
 
 /**
  * O que os dois lados trocam DURANTE a reunião, pelo canal de dados do LiveKit
@@ -31,7 +32,7 @@ export type Foco = { alvo: Alvo; titulo?: string; itens?: string[]; msg?: string
 export type MetaCombinada = { kcal?: number; aguaMl?: number };
 export type Fechamento = { notas: string; meta?: MetaCombinada; focos: string[]; duracaoSeg: number; nutricionista: string };
 
-export type AbaPainel = "hoje" | "plano" | "metas" | "perfil";
+export type AbaPainel = "hoje" | "plano" | "metas" | "perfil" | "corpo";
 export type ItemPlanoPainel = { chave: string; nome: string; horario?: string; sugestao: string; itens: ItemPrato[] };
 /** O painel compartilhado: o nutricionista mexe, e o paciente vê o mesmo, ao vivo. */
 export type EstadoPainel = {
@@ -45,12 +46,16 @@ export type EstadoPainel = {
   /** Valores que o nutricionista está ajustando, antes de combinar. */
   rascunho?: MetaCombinada;
   combinada?: boolean;
+  /** Aba "Corpo": holograma e cenário que a nutricionista monta. */
+  corpo?: EstadoCorpo;
 };
 
 export type Mensagem =
   | { t: "painel"; d: EstadoPainel }
   | { t: "resumo"; d: ResumoDia }
   | { t: "foco"; d: Foco }
+  /** Nutricionista → paciente: ângulo do holograma, várias vezes por segundo. */
+  | { t: "giro"; d: number }
   | { t: "meta"; d: MetaCombinada }
   | { t: "fim"; d: Fechamento }
   /** Paciente → nutricionista: perfil e registros de hoje, para editar. */

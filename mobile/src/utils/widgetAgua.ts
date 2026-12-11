@@ -59,19 +59,27 @@ async function sincronizar(metaMl: number) {
     const meu = resumo?.conta === conta ? resumo : null;
     const deHoje = meu?.dia === hoje;
     const goles = await lerJson(`@geladeira:agua:${hoje}`);
-    widget.updateSnapshot({
+    const treinos = await lerJson(`@geladeira:treinos:${hoje}`);
+    const novo: PropsWidget = {
       conta,
       dia: hoje,
       goles: Array.isArray(goles) ? goles.filter((n: unknown) => typeof n === "number") : [],
       meta: metaMl,
       ops: [],
+      treinos: Array.isArray(treinos) ? treinos.length : 0,
       ...(await sequencia()),
       ...(meu && {
         metaKcal: meu.metaKcal,
         kcal: deHoje ? meu.kcal : 0,
         refs: deHoje ? meu.refs : meu.refs.map((r: RefeicaoWidget) => ({ ...r, ok: false })),
       }),
-    });
+    };
+    widget.updateSnapshot(novo);
+    // Os demais widgets mostram os mesmos números.
+    for (const outro of [
+      require("../widgets/DiaWidget"), require("../widgets/KcalWidget"), require("../widgets/RefeicoesWidget"), require("../widgets/AguaMiniWidget"),
+      require("../widgets/TreinoWidget"), require("../widgets/SugestaoWidget"), require("../widgets/SequenciaWidget"),
+    ]) outro.default.updateSnapshot(novo);
   } catch {
     // sem widget instalado ou sem build nativo: o app segue normal
   }

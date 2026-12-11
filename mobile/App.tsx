@@ -15,12 +15,16 @@ import HomeScreen, { refeicoesBase } from "./src/screens/HomeScreen";
 import RefeicaoScreen from "./src/screens/RefeicaoScreen";
 import HistoricoScreen from "./src/screens/HistoricoScreen";
 import PerfilScreen from "./src/screens/PerfilScreen";
+import TermosScreen from "./src/screens/TermosScreen";
 import ReceitaScreen from "./src/screens/ReceitaScreen";
 import SmartwatchScreen from "./src/screens/SmartwatchScreen";
 import LembretesScreen from "./src/screens/LembretesScreen";
 import ReuniaoScreen from "./src/screens/ReuniaoScreen";
 import TreinoScreen from "./src/screens/TreinoScreen";
+import RecompensasScreen from "./src/screens/RecompensasScreen";
 import ReceitasScreen from "./src/screens/ReceitasScreen";
+import NutricionistasScreen from "./src/screens/NutricionistasScreen";
+import NutriPerfilScreen from "./src/screens/NutriPerfilScreen";
 import TransicaoLogo, { TransicaoLogoRef } from "./src/components/TransicaoLogo";
 import { FeedbackProvider } from "./src/components/Feedback";
 import { CHAVE_PAPEL, encerrarSessao } from "./src/services/nutri";
@@ -40,12 +44,16 @@ export type RootStackParamList = {
   Wizard: undefined;
   Home: { camera?: number } | undefined;
   Perfil: undefined;
+  Termos: undefined;
   Smartwatch: undefined;
   Lembretes: undefined;
   Reuniao: { vinculoId: string; nome?: string; perfil?: any };
   Treino: undefined;
   Receita: { id: string };
   Receitas: undefined;
+  Recompensas: undefined;
+  Nutricionistas: undefined;
+  NutriPerfil: { id?: string } | undefined;
   Historico: { periodo?: "dia" | "semana" | "mes" | "semestre" };
   Refeicao: { chave: string; nome: string; icone: string; fracaoDaMeta: number };
 };
@@ -95,14 +103,20 @@ function Principal() {
     checkStoredSession();
   }, []);
 
-  // Toque numa refeição do widget: geladeira://refeicao/<chave>?f=<fração da meta>
+  // Toque num widget: geladeira://refeicao/<chave>?f=<fração da meta> ou geladeira://receita/<id>
   async function abrirLink(url: string | null | undefined) {
+    const receita = url?.match(/^geladeira:\/\/receita\/(\w+)/)?.[1];
     const achado = url?.match(/^geladeira:\/\/refeicao\/([a-z-]+)(?:\?f=([\d.]+))?/);
     const r = refeicoesBase.find((x) => x.chave === achado?.[1]);
-    if (!r || !navegacao.isReady()) return;
+    if ((!r && !receita) || !navegacao.isReady()) return;
     // Só para paciente com conta e perfil prontos; senão o app abre normalmente.
     const [[, token], [, wizard], [, papel]] = await AsyncStorage.multiGet(["@geladeira:token", "@geladeira:wizardDone", CHAVE_PAPEL]);
     if (!token || !wizard || papel === "nutricionista") return;
+    if (receita) {
+      navegacao.reset({ index: 1, routes: [{ name: "Home" }, { name: "Receita", params: { id: receita } }] } as never);
+      return;
+    }
+    if (!r) return;
     navegacao.reset({
       index: 1,
       routes: [
@@ -156,12 +170,16 @@ function Principal() {
         <Stack.Screen name="Refeicao" component={RefeicaoScreen} />
         <Stack.Screen name="Historico" component={HistoricoScreen} />
         <Stack.Screen name="Perfil" component={PerfilScreen} />
+        <Stack.Screen name="Termos" component={TermosScreen} />
         <Stack.Screen name="Smartwatch" component={SmartwatchScreen} />
         <Stack.Screen name="Lembretes" component={LembretesScreen} />
         <Stack.Screen name="Reuniao" component={ReuniaoScreen} options={{ animation: "slide_from_bottom" }} />
         <Stack.Screen name="Treino" component={TreinoScreen} />
         <Stack.Screen name="Receita" component={ReceitaScreen} />
         <Stack.Screen name="Receitas" component={ReceitasScreen} />
+        <Stack.Screen name="Recompensas" component={RecompensasScreen} />
+        <Stack.Screen name="Nutricionistas" component={NutricionistasScreen} />
+        <Stack.Screen name="NutriPerfil" component={NutriPerfilScreen} />
       </Stack.Navigator>
     </NavigationContainer>
     <TransicaoLogo ref={transicao} />

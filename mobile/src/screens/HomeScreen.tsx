@@ -6,17 +6,29 @@ import { useFocusEffect } from "@react-navigation/native";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { sombra, degrade } from "../theme/colors";
+import { vidro, LARANJA } from "../theme/colors";
 import { LinearGradient } from "expo-linear-gradient";
 import Logo from "../components/Logo";
 import BarraInferior from "../components/BarraInferior";
 import AnelProgresso from "../components/AnelProgresso";
 import NumeroAnimado from "../components/NumeroAnimado";
 import BarraHero from "../components/BarraHero";
+import FundoVivo from "../components/FundoVivo";
+import Aparecer from "../components/Aparecer";
+import Toque from "../components/Toque";
+import AtalhosRapidos from "../components/AtalhosRapidos";
+import { useFeedback } from "../components/Feedback";
+import { registrarAgua } from "../utils/agua";
+import type { IdAtalho } from "../utils/atalhos";
+import { CardSmartwatch, CardSequencia } from "../components/CardsInicio";
+import CardAtividade from "../components/CardAtividade";
+import CardMeuNutricionista from "../components/CardMeuNutricionista";
+import PersonalizarTela from "../components/PersonalizarTela";
+import { carregarTelaInicial, salvarTelaInicial, IdSecao, ORDEM_PADRAO } from "../utils/telaInicial";
 
 // A transição com o símbolo cobre a tela por ~0,5 s: o preenchimento começa quando ela sai.
 const ATRASO_ENTRADA = 450;
-import { getProfile, gerarCardapio, ehLimiteAtingido } from "../services/api";
+import { getProfile, perfilRapido, gerarCardapio, ehLimiteAtingido } from "../services/api";
 import { calcularMetas, calcularMetaAguaMl, saudacao, PerfilApi } from "../utils/nutricao";
 import PaywallCard from "../components/PaywallCard";
 import CardAgua from "../components/CardAgua";
@@ -80,9 +92,9 @@ const cardapioGeradoHoje = false; // vira true quando existir uma consulta de ho
 export default function HomeScreen({ navigation, route }: any) {
   const colors = useCores();
   const { escuro } = useTema();
-  const styles = useMemo(() => criarStyles(colors), [colors]);
+  const styles = useMemo(() => criarStyles(colors, escuro), [colors, escuro]);
   const insets = useSafeAreaInsets();
-  const [perfil, setPerfil] = useState<PerfilApi | null>(null);
+  const [perfil, setPerfil] = useState<PerfilApi | null>(perfilRapido());
   const [paywallVisivel, setPaywallVisivel] = useState(false);
   const [gerando, setGerando] = useState(false);
   const [registros, setRegistros] = useState<RegistroDoDia>({});
@@ -90,12 +102,18 @@ export default function HomeScreen({ navigation, route }: any) {
   const [chaveAberta, setChaveAberta] = useState<string | null>(null);
   const [vinculo, setVinculo] = useState<VinculoNutri | null>(null);
   const [consultasRecentes, setConsultasRecentes] = useState<ConsultaRecente[]>([]);
+  const [versaoAgua, setVersaoAgua] = useState(0); // muda quando a água é somada por um atalho
+  const feedback = useFeedback();
+  const [telaAtiva, setTelaAtiva] = useState<IdSecao[]>(ORDEM_PADRAO);
+  const [personalizando, setPersonalizando] = useState(false);
+  useEffect(() => { carregarTelaInicial().then(setTelaAtiva); }, []);
 
   // Recarrega ao voltar da tela da refeição, para o card já aparecer como "Feita".
   // Ao virar o dia (00h) a chave muda e as refeições de hoje recomeçam zeradas.
   const chaveDoDia = useChaveDoDia();
   useFocusEffect(
     useCallback(() => {
+      setPerfil((atual) => atual ?? perfilRapido()); // mostra o último perfil já lido, sem esperar a rede
       carregarDia().then(setRegistros);
       carregarRecentes(3).then(setConsultasRecentes);
       carregarEdicoes().then(setEdicoes);
@@ -232,34 +250,35 @@ export default function HomeScreen({ navigation, route }: any) {
     { nome: "Gordura", meta: metas.gordura, atual: Math.round(totaisHoje.gordura) },
   ];
 
-  return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={degrade.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-          {/* Círculos decorativos, só para dar profundidade ao fundo */}
-          <View style={styles.decoracao1} />
-          <View style={styles.decoracao2} />
+  /** Executa um atalho do quadro de atalhos. */
+  async function abrirAtalho(id: IdAtalho) {
+    const proxima = refeicoesDoDia.find((r) => !r.feita) ?? refeicoesDoDia[0];
+    switch (id) {
+      case "proxima-refeicao": return abrirRefeicao(proxima.chave);
+      case "foto-prato": return irParaRefeicao(proxima.chave, undefined, true);
+      case "agua":
+        await registrarAgua(200);
+        setVersaoAgua((v) => v + 1);
+        return feedback.sucesso("+200 ml", "Um copo d'água registrado");
+      case "geladeira": return handleGerarCardapio();
+      case "treino": return navigation.navigate("Treino");
+      case "historico": return navigation.navigate("Historico", { periodo: "semana" });
+      case "receitas": return navigation.navigate("Receitas");
+      case "recompensas": return navigation.navigate("Recompensas");
+      case "lembretes": return navigation.navigate("Lembretes");
+      case "smartwatch": return navigation.navigate("Smartwatch");
+      case "perfil": return navigation.navigate("Perfil");
+      case "nutricionistas": return navigation.navigate("Nutricionistas");
+      case "nutricionista":
+        if (vinculo) navigation.navigate("Reuniao", { vinculoId: vinculo.vinculoId, nome: perfil?.nome });
+        return;
+    }
+  }
 
-          <View style={styles.heroTopo}>
-            <View style={styles.heroMarca}>
-              <Logo tamanho={40} />
-              <View>
-                <Text style={styles.greetingSmall}>{saudacao()}</Text>
-                <Text style={styles.greetingName}>{primeiroNome ? `Oi, ${primeiroNome}` : "Olá"}</Text>
-              </View>
-            </View>
-            <View style={styles.headerActions}>
-              <TouchableOpacity style={styles.heroBotao} accessibilityLabel="Notificações">
-                <Feather name="bell" size={18} color="#fff" />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.heroBotao} onPress={handleLogout} accessibilityLabel="Sair">
-                <Feather name="log-out" size={18} color="#fff" />
-              </TouchableOpacity>
-            </View>
-          </View>
-
+  const secoes: Record<IdSecao, React.ReactNode> = {
+    anel: (
           <View style={styles.heroCorpo}>
-            <AnelProgresso tamanho={156} espessura={14} progresso={progressoCalorias} cor={passou ? "#FFB38F" : "#7EE0B5"} atraso={ATRASO_ENTRADA}>
+            <AnelProgresso tamanho={148} espessura={10} brilho={!passou} progresso={progressoCalorias} cor={LARANJA} trilha={colors.trilha} atraso={ATRASO_ENTRADA}>
               <NumeroAnimado style={styles.anelValor} valor={passou ? consumidas - metas.calorias : restantes} atraso={ATRASO_ENTRADA} />
               <Text style={styles.anelRotulo}>{passou ? "kcal acima da meta" : "kcal restantes"}</Text>
             </AnelProgresso>
@@ -277,17 +296,24 @@ export default function HomeScreen({ navigation, route }: any) {
                     <Text style={styles.heroMacroNome}>{m.nome}</Text>
                     <Text style={styles.heroMacroValor}><NumeroAnimado valor={m.atual} atraso={ATRASO_ENTRADA} />/{m.meta} g{m.atual > m.meta ? `  +${m.atual - m.meta}` : ""}</Text>
                   </View>
-                  <BarraHero atual={m.atual} meta={m.meta} atraso={ATRASO_ENTRADA} />
+                  <BarraHero brilho atual={m.atual} meta={m.meta} atraso={ATRASO_ENTRADA} />
                 </View>
               ))}
             </View>
           </View>
-        </LinearGradient>
-
-        <TouchableOpacity activeOpacity={0.9} onPress={handleGerarCardapio}>
-          <LinearGradient colors={degrade.acento} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ctaCard, sombra]}>
+    ),
+    atalhos: (
+        <Aparecer ordem={0}>
+          <AtalhosRapidos onAbrir={abrirAtalho} indisponiveis={vinculo ? [] : ["nutricionista"]} />
+        </Aparecer>
+    ),
+    geladeira: (
+      <>
+        <Aparecer ordem={1}>
+        <Toque onPress={handleGerarCardapio} escala={0.975} accessibilityRole="button" accessibilityLabel="Tirar foto da geladeira">
+          <LinearGradient colors={colors.acao} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ctaCard}>
             <View style={styles.ctaIcon}>
-              <Feather name="camera" size={22} color="#F2622B" />
+              <Feather name="camera" size={22} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.ctaTitle}>Tirar foto da geladeira</Text>
@@ -295,10 +321,12 @@ export default function HomeScreen({ navigation, route }: any) {
             </View>
             <Feather name="arrow-right" size={20} color="#fff" />
           </LinearGradient>
-        </TouchableOpacity>
+        </Toque>
+        </Aparecer>
 
         {/* Cardápio de hoje */}
         {cardapioGeradoHoje ? null : (
+          <Aparecer ordem={1}>
           <View style={styles.emptyCard}>
             <Feather name="camera" size={22} color={colors.primary} />
             <Text style={styles.emptyTitle}>Seu cardápio de hoje ainda não foi gerado</Text>
@@ -306,13 +334,20 @@ export default function HomeScreen({ navigation, route }: any) {
               Tire uma foto da geladeira e sugerimos refeições com o que você já tem em casa.
             </Text>
           </View>
+          </Aparecer>
         )}
-
+      </>
+    ),
+    refeicoes: (
+      <>
         {/* Refeições do dia: o que comer (plano) e o que já foi comido (registro), numa lista só */}
+        <Aparecer ordem={2}>
         <View>
           <Text style={styles.sectionTitle}>Refeições do dia</Text>
           {vinculo && plano.length > 0 && <Text style={styles.planoSub}>Seguindo o plano de {vinculo.nutricionista.nome}</Text>}
         </View>
+        </Aparecer>
+        <Aparecer ordem={3}>
         <View style={styles.card}>
           {refeicoesDoDia.map((r, i) => {
             const pr = planoPorChave[r.chave];
@@ -327,7 +362,7 @@ export default function HomeScreen({ navigation, route }: any) {
                 accessibilityRole="button"
                 accessibilityLabel={`${r.nome}, ${r.feita ? "feita" : "pendente"}`}
               >
-                <View style={[styles.mealIcon, styles.mealIconGrande, { backgroundColor: escuro ? `${TOM_REFEICAO[r.chave]?.icone}33` : TOM_REFEICAO[r.chave]?.claro }]}>
+                <View style={[styles.mealIcon, styles.mealIconGrande, { backgroundColor: escuro ? `${TOM_REFEICAO[r.chave]?.icone}26` : TOM_REFEICAO[r.chave]?.claro }, escuro && { borderWidth: 1, borderColor: `${TOM_REFEICAO[r.chave]?.icone}66` }]}>
                   <Feather name={r.icone} size={18} color={TOM_REFEICAO[r.chave]?.icone ?? colors.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -373,19 +408,28 @@ export default function HomeScreen({ navigation, route }: any) {
             );
           })}
         </View>
+        </Aparecer>
         {avisoAjuste && (
           <View style={styles.avisoAjuste} accessibilityRole="alert">
             <Feather name="sliders" size={14} color={colors.primary} />
             <Text style={styles.avisoAjusteTxt}>{avisoAjuste}</Text>
           </View>
         )}
-
-        {/* Hidratação */}
-        <CardAgua metaMl={calcularMetaAguaMl(perfil)} />
-
-
-        {/* Orientação do nutricionista (mock) */}
-
+      </>
+    ),
+    smartwatch: <Aparecer ordem={2}><CardSmartwatch pesoKg={Number(perfil?.peso_kg) || 70} onAbrir={() => navigation.navigate("Smartwatch")} /></Aparecer>,
+    atividade: (
+      <Aparecer ordem={2}>
+        <CardAtividade pesoKg={Number(perfil?.peso_kg) || 70} consumidasKcal={consumidas} onConectar={() => navigation.navigate("Smartwatch")} />
+      </Aparecer>
+    ),
+    sequencia: <Aparecer ordem={2}><CardSequencia onAbrir={() => navigation.navigate("Recompensas")} /></Aparecer>,
+    nutricionista: <Aparecer ordem={2}><CardMeuNutricionista /></Aparecer>,
+    agua: (
+      <Aparecer ordem={4}><CardAgua key={versaoAgua} metaMl={calcularMetaAguaMl(perfil)} /></Aparecer>
+    ),
+    consultas: (
+      <>
         {/* Consultas recentes */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Consultas recentes</Text>
@@ -428,6 +472,38 @@ export default function HomeScreen({ navigation, route }: any) {
             );
           })}
         </View>
+      </>
+    ),
+  };
+
+  return (
+    <View style={styles.screen}>
+      <FundoVivo />
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+        <View style={styles.hero}>
+          <View style={styles.heroTopo}>
+            <View style={styles.heroMarca}>
+              <Logo tamanho={40} />
+              <View>
+                <Text style={styles.greetingSmall}>{saudacao()}</Text>
+                <Text style={styles.greetingName}>{primeiroNome ? `Oi, ${primeiroNome}` : "Olá"}</Text>
+              </View>
+            </View>
+            <View style={styles.headerActions}>
+              <TouchableOpacity style={styles.heroBotao} onPress={() => setPersonalizando(true)} accessibilityLabel="Personalizar tela inicial">
+                <Feather name="sliders" size={18} color={colors.textPrimary} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.heroBotao} accessibilityLabel="Notificações">
+                <Feather name="bell" size={18} color={colors.textPrimary} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.heroBotao} onPress={handleLogout} accessibilityLabel="Sair">
+                <Feather name="log-out" size={18} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        {telaAtiva.map((id) => <React.Fragment key={id}>{secoes[id]}</React.Fragment>)}
       </ScrollView>
 
       {vinculo && (
@@ -468,6 +544,13 @@ export default function HomeScreen({ navigation, route }: any) {
         />
       )}
 
+      <PersonalizarTela
+        visivel={personalizando}
+        ativos={telaAtiva}
+        onFechar={() => setPersonalizando(false)}
+        onSalvar={(ids) => { setTelaAtiva(ids); setPersonalizando(false); salvarTelaInicial(ids).catch(() => {}); }}
+      />
+
       <ChatNutri nutricionista={vinculo?.nutricionista} vinculoId={vinculo?.vinculoId} nomePaciente={perfil?.nome} />
 
       <BarraInferior ativa="Home" onCamera={handleGerarCardapio} />
@@ -488,38 +571,27 @@ export default function HomeScreen({ navigation, route }: any) {
   );
 }
 
-const criarStyles = (colors: Cores) => StyleSheet.create({
+const criarStyles = (colors: Cores, escuro: boolean) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   scrollContent: { padding: 20, paddingTop: 0, paddingBottom: 100, gap: 16 },
-  hero: {
-    marginHorizontal: -20,
-    paddingTop: 54,
-    paddingHorizontal: 20,
-    paddingBottom: 26,
-    borderBottomLeftRadius: 34,
-    borderBottomRightRadius: 34,
-    overflow: "hidden",
-    gap: 22,
-  },
-  decoracao1: { position: "absolute", width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.06)", top: -70, right: -60 },
-  decoracao2: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: "rgba(255,255,255,0.05)", bottom: -50, left: -40 },
+  hero: { paddingTop: 54, gap: 18 },
   heroTopo: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   heroMarca: { flexDirection: "row", alignItems: "center", gap: 10 },
-  heroBotao: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
-  heroCorpo: { flexDirection: "row", alignItems: "center", gap: 18 },
-  anelValor: { fontSize: 36, fontWeight: "800", color: "#fff" },
-  anelRotulo: { fontSize: 11, color: "rgba(255,255,255,0.75)", marginTop: -2, textAlign: "center", paddingHorizontal: 18 },
+  heroBotao: { width: 40, height: 40, borderRadius: 20, ...vidro(colors), alignItems: "center", justifyContent: "center" },
+  heroCorpo: { flexDirection: "row", alignItems: "center", gap: 14, ...vidro(colors), borderRadius: 24, padding: 14 },
+  anelValor: { fontSize: 32, fontWeight: "800", color: colors.textPrimary },
+  anelRotulo: { fontSize: 11, color: colors.textSecondary, marginTop: -2, textAlign: "center", paddingHorizontal: 18 },
   heroMacros: { flex: 1, gap: 12 },
-  heroKcal: { fontSize: 22, fontWeight: "800", color: "#fff" },
-  heroKcalUn: { fontSize: 12, fontWeight: "500", color: "rgba(255,255,255,0.75)" },
-  heroHoje: { fontSize: 11, color: "rgba(255,255,255,0.7)" },
+  heroKcal: { fontSize: 22, fontWeight: "800", color: colors.textPrimary },
+  heroKcalUn: { fontSize: 12, fontWeight: "500", color: colors.textSecondary },
+  heroHoje: { fontSize: 11, color: colors.textSecondary },
   heroMacroLinha: { flexDirection: "row", justifyContent: "space-between", marginBottom: 5 },
-  heroMacroNome: { fontSize: 11, fontWeight: "600", color: "rgba(255,255,255,0.85)" },
-  heroMacroValor: { fontSize: 11, fontWeight: "700", color: "#fff" },
+  heroMacroNome: { fontSize: 11, fontWeight: "600", color: colors.textPrimary },
+  heroMacroValor: { fontSize: 11, fontWeight: "700", color: colors.textPrimary },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   headerActions: { flexDirection: "row", gap: 8 },
-  greetingSmall: { fontSize: 12, color: "rgba(255,255,255,0.75)" },
-  greetingName: { fontSize: 19, fontWeight: "800", color: "#fff", marginTop: 1 },
+  greetingSmall: { fontSize: 12, color: colors.textSecondary },
+  greetingName: { fontSize: 19, fontWeight: "800", color: colors.textPrimary, marginTop: 1 },
   bellButton: {
     width: 36,
     height: 36,
@@ -529,8 +601,11 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     justifyContent: "center",
   },
   ctaCard: {
-    borderRadius: 20,
-    padding: 16,
+    borderRadius: 26,
+    padding: 18,
+    borderWidth: 1.5,
+    borderColor: "#FFA04D",
+    boxShadow: escuro ? "0px 0px 22px rgba(255,138,42,0.55)" : "0px 10px 24px rgba(232,93,4,0.35)",
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -539,19 +614,19 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: "#fff",
+    backgroundColor: "rgba(0,0,0,0.18)",
+    borderWidth: 1.5,
+    borderColor: "rgba(255,255,255,0.55)",
     alignItems: "center",
     justifyContent: "center",
   },
   ctaTitle: { color: "#fff", fontWeight: "800", fontSize: 16 },
   ctaSubtitle: { color: "rgba(255,255,255,0.9)", fontSize: 12, marginTop: 2 },
   card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 20,
-    padding: 16,
-    ...sombra,
+    borderRadius: 28,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    ...vidro(colors),
   },
   cardHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   sectionLabel: { fontSize: 11, color: colors.textSecondary, fontWeight: "600" },
@@ -582,8 +657,8 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   emptyCard: {
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: colors.primaryLight,
-    backgroundColor: colors.verdeSuave,
+    borderColor: escuro ? "rgba(92,232,174,0.45)" : colors.primaryLight,
+    backgroundColor: escuro ? "rgba(92,232,174,0.04)" : colors.verdeSuave,
     borderRadius: 16,
     padding: 16,
     alignItems: "center",
@@ -591,7 +666,7 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
   },
   emptyTitle: { fontSize: 14, fontWeight: "700", color: colors.textPrimary, textAlign: "center" },
   emptyText: { fontSize: 12, color: colors.textSecondary, textAlign: "center", lineHeight: 17 },
-  sectionTitle: { fontSize: 18, fontWeight: "800", color: colors.textPrimary, marginTop: 6 },
+  sectionTitle: { fontSize: 20, fontWeight: "800", letterSpacing: -0.3, color: colors.textPrimary, marginTop: 6 },
   sectionHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -617,15 +692,15 @@ const criarStyles = (colors: Cores) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  mealIconGrande: { width: 42, height: 42, borderRadius: 14 },
+  mealIconGrande: { width: 46, height: 46, borderRadius: 16 },
   mealRowName: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
   mealRowInfo: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  chip: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 12 },
   chipDone: { backgroundColor: colors.verdeSuave },
-  chipPending: { backgroundColor: colors.fundoSuave },
+  chipPending: { backgroundColor: "rgba(255,138,42,0.12)", borderWidth: 1, borderColor: "rgba(232,120,40,0.40)" },
   chipText: { fontSize: 10, fontWeight: "600" },
   chipTextDone: { color: colors.primary },
-  chipTextPending: { color: colors.textSecondary },
+  chipTextPending: { color: escuro ? "#F5D9C0" : "#9A4A08" },
   waterCard: { flexDirection: "row", alignItems: "center", gap: 10 },
   waterButton: {
     width: 32,
