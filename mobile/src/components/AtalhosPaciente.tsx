@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { BackHandler, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import IconePrancheta from "./IconePrancheta";
 import Selo from "./Selo";
 import { useCores } from "../theme/tema";
 import type { Cores } from "../theme/colors";
@@ -43,10 +44,10 @@ export default function AtalhosPaciente({ atalhos }: { atalhos: Atalho[] }) {
           activeOpacity={0.85}
           onPress={() => setAberto((v) => !v)}
           accessibilityRole="button"
-          accessibilityLabel="Mensagens e reunião com o paciente"
+          accessibilityLabel="Atalhos do paciente: mensagens e reunião"
           accessibilityState={{ expanded: aberto }}
         >
-          <Feather name={aberto ? "x" : "message-circle"} size={24} color="#fff" />
+          {aberto ? <Feather name="x" size={24} color="#fff" /> : <IconePrancheta />}
           {!aberto && <Selo total={novas} style={styles.selo} />}
         </TouchableOpacity>
       </View>
