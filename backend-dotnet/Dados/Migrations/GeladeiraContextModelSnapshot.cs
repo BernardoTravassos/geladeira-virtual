@@ -319,6 +319,44 @@ namespace GeladeiraVirtual.Api.Dados.Migrations
                     b.ToTable("dispositivos_push", (string)null);
                 });
 
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.Mensagem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AutorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("autor_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime?>("LidaEm")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("lida_em");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("texto");
+
+                    b.Property<Guid>("VinculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vinculo_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VinculoId", "CriadoEm")
+                        .HasDatabaseName("ix_mensagens_vinculo_data");
+
+                    b.ToTable("mensagens", (string)null);
+                });
+
             modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.Micronutriente", b =>
                 {
                     b.Property<string>("Chave")
@@ -951,6 +989,17 @@ namespace GeladeiraVirtual.Api.Dados.Migrations
                         .IsRequired();
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.Mensagem", b =>
+                {
+                    b.HasOne("GeladeiraVirtual.Api.Dados.Entidades.Vinculo", "Vinculo")
+                        .WithMany()
+                        .HasForeignKey("VinculoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Vinculo");
                 });
 
             modelBuilder.Entity("GeladeiraVirtual.Api.Dados.Entidades.Nutricionista", b =>

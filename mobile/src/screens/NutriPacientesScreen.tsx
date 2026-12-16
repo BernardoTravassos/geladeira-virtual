@@ -5,7 +5,9 @@ import type { Cores } from "../theme/colors";
 import React, { useCallback, useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Share, ActivityIndicator, RefreshControl } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused } from "@react-navigation/native";
+import Selo from "../components/Selo";
+import { useNaoLidas } from "../services/mensagens";
 import { Feather } from "@expo/vector-icons";
 
 import {
@@ -47,6 +49,8 @@ export default function NutriPacientesScreen({ navigation }: any) {
   }, [navigation]);
 
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
+
+  const naoLidas = useNaoLidas(useIsFocused());
 
   const ativos = itens.filter((i) => i.status === "ativo" && i.paciente);
   const pendentes = itens.filter((i) => i.status === "pendente");
@@ -130,7 +134,7 @@ export default function NutriPacientesScreen({ navigation }: any) {
         {carregando && <ActivityIndicator color={colors.primary} style={{ marginTop: 12 }} />}
         {!carregando && !!erro && <Text style={styles.cardInfo}>{erro}</Text>}
         {ativos.map((i) => (
-          <CartaoPaciente key={i.vinculoId} item={i} onPress={() => navigation.navigate("NutriPaciente", { item: i })} />
+          <CartaoPaciente key={i.vinculoId} item={i} novas={naoLidas[i.vinculoId] ?? 0} onPress={() => navigation.navigate("NutriPaciente", { item: i })} />
         ))}
         {!carregando && !erro && ativos.length === 0 && (
           <View style={styles.cardVazio}>
@@ -144,7 +148,7 @@ export default function NutriPacientesScreen({ navigation }: any) {
   );
 }
 
-function CartaoPaciente({ item, onPress }: { item: PacienteDoNutri; onPress: () => void }) {
+function CartaoPaciente({ item, novas, onPress }: { item: PacienteDoNutri; novas: number; onPress: () => void }) {
   const colors = useCores();
   const styles = useMemo(() => criarStyles(colors), [colors]);
   const p = item.paciente!;
@@ -164,6 +168,7 @@ function CartaoPaciente({ item, onPress }: { item: PacienteDoNutri; onPress: () 
         {!!peso && <Text style={styles.cardInfo}>{peso.toFixed(1)} kg</Text>}
       </View>
       <View style={styles.cardDireita}>
+        <Selo total={novas} />
         <Text style={styles.cardUltimo}>desde {dataCurta(item.aceitoEm)}</Text>
         <Feather name="chevron-right" size={16} color={colors.textSecondary} />
       </View>

@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
-  FlatList,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -11,7 +10,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions,
@@ -22,16 +20,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCores } from "../theme/tema";
 import { sombra } from "../theme/colors";
 import type { Cores } from "../theme/colors";
-import { ORIENTACAO_NUTRICIONISTA } from "../mocks/orientacaoNutricionista";
-import { useNavigation } from "@react-navigation/native";
+import Conversa from "./Conversa";
+import Selo from "./Selo";
+import { useNaoLidas } from "../services/mensagens";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { compartilharReuniao } from "../utils/reuniao";
 
-/**
- * ⚠️ MENSAGENS DE DEMONSTRAÇÃO: ficam só neste aparelho (AsyncStorage) e a
- * nutricionista não recebe nada. Quando o vínculo existir, `enviar` troca o
- * armazenamento local por um POST na API e a lista vira um GET.
- */
-const CHAVE = "@geladeira:chatNutri";
+/** Versões antigas guardavam aqui mensagens de demonstração, que nunca saíam do aparelho. */
+const CHAVE_DEMO = "@geladeira:chatNutri";
 const CHAVE_POS = "@geladeira:posChatNutri";
 
 const TAM = 52; // diâmetro do botão
@@ -45,29 +41,13 @@ const X_DO_RODAPE = 200;
 let ocultoNaSessao = false;
 
 type Aba = "nutri" | "reuniao";
-type Mensagem = { id: string; de: "eu" | "nutri" | "bot"; texto: string; quando: string };
-
-const INICIAIS: Mensagem[] = [
-  { id: "m1", de: "nutri", texto: "Oi, Bernardo! Ajustei seu plano esta semana. Dá uma olhada na orientação aqui na Home.", quando: "ter 10:12" },
-  { id: "m2", de: "eu", texto: "Oi, doutora! Posso trocar a banana da ceia por uma maçã?", quando: "ter 10:40" },
-  { id: "m3", de: "nutri", texto: "Pode sim! Só mantenha o copo de leite. Qualquer dúvida, é só chamar.", quando: "ter 11:05" },
-];
-
-function agora() {
-  const d = new Date();
-  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
-
 export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { nutricionista?: { nome: string; crn: string }; vinculoId?: string; nomePaciente?: string }) {
   const colors = useCores();
   const styles = useMemo(() => criarStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const [aberto, setAberto] = useState(false);
-  const [mensagens, setMensagens] = useState<Mensagem[]>(INICIAIS);
-  const [texto, setTexto] = useState("");
   const [aba, setAba] = useState<Aba>("nutri");
-  const lista = useRef<FlatList<Mensagem>>(null);
   const entrada = useRef(new Animated.Value(0)).current;
 
   // ---- Botão arrastável ----
@@ -155,10 +135,12 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
   }
 
   useEffect(() => {
-    AsyncStorage.getItem(CHAVE)
-      .then((v) => v && setMensagens(JSON.parse(v)))
-      .catch(() => {});
+    AsyncStorage.removeItem(CHAVE_DEMO).catch(() => {});
   }, []);
+
+  const emFoco = useIsFocused();
+  const naoLidas = useNaoLidas(!!vinculoId && emFoco && !aberto);
+  const novas = (vinculoId && naoLidas[vinculoId]) || 0;
 
   useEffect(() => {
     if (!aberto) return;
@@ -166,33 +148,15 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
     Animated.timing(entrada, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [aberto, entrada]);
 
-  const rolarAoFim = useCallback(() => setTimeout(() => lista.current?.scrollToEnd({ animated: true }), 80), []);
-
-  function enviar() {
-    const t = texto.trim();
-    if (!t) return;
-    const minha: Mensagem = { id: `m${Date.now()}`, de: "eu", texto: t, quando: `hoje ${agora()}` };
-    setTexto("");
-    const proximas = [...mensagens, minha];
-    setMensagens(proximas);
-    AsyncStorage.setItem(CHAVE, JSON.stringify(proximas)).catch(() => {});
-    rolarAoFim();
-  }
-
   function entrar() {
     if (!vinculoId) return;
     setAberto(false);
     navigation.navigate("Reuniao", { vinculoId, nome: nomePaciente });
   }
 
-  function trocarAba(nova: Aba) {
-    setAba(nova);
-    rolarAoFim();
-  }
-
   const n = nutricionista
-    ? { nome: nutricionista.nome, crn: nutricionista.crn, iniciais: nutricionista.nome.replace(/^(Dra?\.?)\s+/i, "").split(" ").filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") }
-    : ORIENTACAO_NUTRICIONISTA.nutricionista;
+    ? { nome: nutricionista.nome, iniciais: nutricionista.nome.replace(/^(Dra?\.?)\s+/i, "").split(" ").filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") }
+    : { nome: "Nutricionista", iniciais: "N" };
 
   return (
     <>
@@ -222,6 +186,7 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
             accessibilityLabel="Enviar mensagem para a nutricionista. Arraste para mover."
           >
             <Feather name="message-circle" size={24} color="#fff" />
+            <Selo total={novas} style={styles.selo} />
           </Animated.View>
         </View>
       )}
@@ -246,7 +211,7 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.nome}>{n.nome}</Text>
-                <Text style={styles.status}>{aba === "nutri" ? "Costuma responder em até 24 h" : "Reunião por vídeo"}</Text>
+                <Text style={styles.status}>{aba === "nutri" ? "Mensagens" : "Reunião por vídeo"}</Text>
               </View>
               <TouchableOpacity onPress={() => setAberto(false)} style={styles.fechar} accessibilityLabel="Fechar">
                 <Feather name="x" size={18} color={colors.textSecondary} />
@@ -255,7 +220,7 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
 
             <View style={styles.abas}>
               {(["nutri", "reuniao"] as Aba[]).map((k) => (
-                <TouchableOpacity key={k} onPress={() => trocarAba(k)} style={[styles.aba, aba === k && styles.abaAtiva]} accessibilityRole="tab" accessibilityState={{ selected: aba === k }}>
+                <TouchableOpacity key={k} onPress={() => setAba(k)} style={[styles.aba, aba === k && styles.abaAtiva]} accessibilityRole="tab" accessibilityState={{ selected: aba === k }}>
                   <Feather name={k === "nutri" ? "message-square" : "video"} size={13} color={aba === k ? "#fff" : colors.textSecondary} />
                   <Text style={[styles.abaTxt, aba === k && { color: "#fff" }]}>{k === "nutri" ? "Mensagens" : "Reunião"}</Text>
                 </TouchableOpacity>
@@ -300,46 +265,12 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
                   <Text style={styles.reuniaoTxt}>A reunião fica disponível quando você estiver acompanhado por uma nutricionista. Vincule-se pelo convite dela.</Text>
                 )}
               </View>
+            ) : vinculoId ? (
+              <Conversa vinculoId={vinculoId} dica={`Escreva para ${n.nome}. As mensagens ficam aqui.`} />
             ) : (
-              <>
-            <FlatList
-              ref={lista}
-              data={mensagens}
-              keyExtractor={(m) => m.id}
-              style={styles.lista}
-              contentContainerStyle={{ padding: 14, gap: 8 }}
-              onContentSizeChange={() => lista.current?.scrollToEnd({ animated: false })}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => (
-                <View style={[styles.balao, item.de === "eu" ? styles.meu : styles.dela]}>
-                  <Text style={[styles.balaoTxt, item.de === "eu" && { color: "#fff" }]}>{item.texto}</Text>
-                  <Text style={[styles.quando, item.de === "eu" && { color: "rgba(255,255,255,0.75)" }]}>{item.quando}</Text>
-                </View>
-              )}
-            />
-
-            <View style={styles.entrada}>
-              <TextInput
-                value={texto}
-                onChangeText={setTexto}
-                placeholder="Escreva para a nutricionista..."
-                placeholderTextColor={colors.textSecondary}
-                style={styles.campo}
-                multiline
-                maxLength={500}
-                onFocus={rolarAoFim}
-              />
-              <TouchableOpacity
-                onPress={enviar}
-                disabled={!texto.trim()}
-                style={[styles.enviar, !texto.trim() && { opacity: 0.4 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Enviar"
-              >
-                <Feather name="send" size={18} color="#fff" />
-              </TouchableOpacity>
-            </View>
-              </>
+              <View style={styles.reuniao}>
+                <Text style={styles.reuniaoTxt}>As mensagens ficam disponíveis quando você estiver acompanhado por uma nutricionista. Vincule-se pelo convite dela.</Text>
+              </View>
             )}
           </Animated.View>
         </KeyboardAvoidingView>
@@ -351,6 +282,7 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
 const criarStyles = (colors: Cores) =>
   StyleSheet.create({
     fab: { position: "absolute", left: 0, top: 0, width: TAM, height: TAM, borderRadius: TAM / 2, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+    selo: { position: "absolute", top: -3, right: -3 },
     alvoX: { position: "absolute", width: TAM_X, height: TAM_X, borderRadius: TAM_X / 2, backgroundColor: "rgba(27,27,27,0.75)", alignItems: "center", justifyContent: "center" },
     alvoXAtivo: { backgroundColor: "#D6455D" },
     fundo: { flex: 1, backgroundColor: "rgba(27,27,27,0.45)", justifyContent: "flex-end", paddingHorizontal: 14 },
@@ -374,20 +306,8 @@ const criarStyles = (colors: Cores) =>
     aba: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.fundoSuave },
     abaAtiva: { backgroundColor: colors.primary },
     abaTxt: { fontSize: 12, fontWeight: "700", color: colors.textSecondary },
-    sugestoes: { flexGrow: 0, paddingVertical: 8 },
-    sugestao: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.verdeSuave, borderWidth: 1, borderColor: colors.border },
-    sugestaoTxt: { fontSize: 12, fontWeight: "600", color: colors.primary },
     avatarTxt: { color: "#fff", fontWeight: "800", fontSize: 14 },
     nome: { fontSize: 15, fontWeight: "800", color: colors.textPrimary },
     status: { fontSize: 11, color: colors.textSecondary, marginTop: 1 },
     fechar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.fundoSuave, alignItems: "center", justifyContent: "center" },
-    lista: { flexGrow: 1, flexShrink: 1 },
-    balao: { maxWidth: "82%", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, gap: 3 },
-    meu: { alignSelf: "flex-end", backgroundColor: colors.primary, borderBottomRightRadius: 4 },
-    dela: { alignSelf: "flex-start", backgroundColor: colors.verdeSuave, borderBottomLeftRadius: 4 },
-    balaoTxt: { fontSize: 14, lineHeight: 19, color: colors.textPrimary },
-    quando: { fontSize: 10, color: colors.textSecondary, alignSelf: "flex-end" },
-    entrada: { flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: colors.border },
-    campo: { flex: 1, maxHeight: 100, minHeight: 40, borderRadius: 20, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, fontSize: 14, color: colors.textPrimary },
-    enviar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
   });

@@ -11,7 +11,7 @@ import { REFEICOES_DA_ROTINA } from "../../utils/diarioPaciente";
 import type { Comando, DadosPaciente } from "../../utils/reuniaoEdicao";
 import type { ItemPrato } from "../../utils/refeicoes";
 import type { PerfilApi } from "../../utils/nutricao";
-import { CORPO_INICIAL } from "../../utils/corpo";
+import { completarCorpo, type ModeloCorpo } from "../../utils/corpo";
 import AbaCorpo from "./AbaCorpo";
 
 const ABAS = [
@@ -23,7 +23,7 @@ const ABAS = [
 ];
 
 /** Altura do painel com a aba Corpo aberta (a tela de vídeo encolhe para uma faixa). */
-export const FRACAO_CORPO = 0.86;
+export const FRACAO_CORPO = 0.97;
 
 export type MetasBase = { kcal: number; aguaMl: number; proteina: number; carbo: number; gordura: number };
 
@@ -52,6 +52,8 @@ type Props = {
   perfil?: PerfilApi | null;
   /** Só do nutricionista: manda o ângulo do holograma. */
   aoGirar?: (graus: number) => void;
+  /** Só do nutricionista: guarda no prontuário o corpo que ele montou. */
+  aoSalvarCorpo?: (m: ModeloCorpo) => void;
 };
 
 /**
@@ -83,8 +85,8 @@ export default function PainelCompartilhado(p: Props) {
   if (estado.aba === "corpo") {
     return (
       <Folha aberta={p.aberta} aoFechar={p.aoFechar} bottom={p.bottom} titulo={p.titulo} abas={ABAS} aba={estado.aba} fracao={FRACAO_CORPO} aoTrocar={p.editavel ? (c) => muda({ aba: c as AbaPainel }) : undefined}>
-        <AbaCorpo perfil={p.dados?.perfil ?? p.perfil ?? null} estado={estado.corpo} editavel={p.editavel} ativo={p.aberta} aoGirar={p.aoGirar}
-          aoMudar={(patch) => muda({ corpo: { ...(estado.corpo ?? CORPO_INICIAL), ...patch } })} />
+        <AbaCorpo perfil={p.dados?.perfil ?? p.perfil ?? null} estado={estado.corpo} editavel={p.editavel} ativo={p.aberta} aoGirar={p.aoGirar} aoSalvarModelo={p.aoSalvarCorpo}
+          aoMudar={(patch) => muda({ corpo: { ...completarCorpo(estado.corpo), ...patch } })} />
       </Folha>
     );
   }

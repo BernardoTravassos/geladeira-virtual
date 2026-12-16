@@ -10,6 +10,9 @@ import { Feather } from "@expo/vector-icons";
 
 import { serie } from "../theme/graficos";
 import { diarioDoPaciente } from "../services/nutri";
+import { useIsFocused } from "@react-navigation/native";
+import Selo from "../components/Selo";
+import { useNaoLidas } from "../services/mensagens";
 import { detalheDoRegistro, montarDiario, type DiarioReal, type RegistroNutri } from "../utils/diarioPaciente";
 import { calcularMetaAguaMl, calcularMetas } from "../utils/nutricao";
 import GraficoColunas from "../components/GraficoColunas";
@@ -54,6 +57,7 @@ export default function NutriPacienteScreen({ route, navigation }: any) {
   }, [p.id]);
 
   const [aba, setAba] = useState<Aba>("resumo");
+  const novas = useNaoLidas(useIsFocused())[item.vinculoId] ?? 0;
   const [editandoMetas, setEditandoMetas] = useState(false);
   const metas = useMemo(() => calcularMetas(perfil), [perfil]);
   const aguaMetaMl = useMemo(() => calcularMetaAguaMl(perfil), [perfil]);
@@ -140,6 +144,11 @@ export default function NutriPacienteScreen({ route, navigation }: any) {
           <TouchableOpacity style={styles.reuniaoBotao} activeOpacity={0.85} accessibilityRole="button" onPress={() => navigation.navigate("Reuniao", { vinculoId: item.vinculoId, nome: "Nutricionista", perfil })}>
             <Feather name="video" size={16} color={colors.primary} />
             <Text style={styles.reuniaoBotaoTxt}>Iniciar reunião com {primeiroNome}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.reuniaoBotao} activeOpacity={0.85} accessibilityRole="button" onPress={() => navigation.navigate("Conversa", { vinculoId: item.vinculoId, nome: nomePaciente })}>
+            <Feather name="message-circle" size={16} color={colors.primary} />
+            <Text style={styles.reuniaoBotaoTxt}>Mensagens com {primeiroNome}</Text>
+            <Selo total={novas} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.reuniaoBotao} activeOpacity={0.85} accessibilityRole="button" onPress={() => navigation.navigate("AgendaReunioes", { agendarVinculo: item.vinculoId })}>
             <Feather name="calendar" size={16} color={colors.primary} />

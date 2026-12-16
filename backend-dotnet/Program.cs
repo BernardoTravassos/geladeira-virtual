@@ -46,6 +46,11 @@ builder.Services.AddRateLimiter(opcoes =>
         contexto.User.FindFirst("usuarioId")?.Value ?? contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromHours(1) }));
 
+    // Conversa: folga para digitar várias em seguida, sem permitir inundar o outro lado.
+    opcoes.AddPolicy("mensagens", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.User.FindFirst("usuarioId")?.Value ?? contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+
     opcoes.OnRejected = async (contexto, _) =>
     {
         contexto.HttpContext.Response.ContentType = "application/json";

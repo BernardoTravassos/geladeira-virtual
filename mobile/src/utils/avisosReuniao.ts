@@ -22,7 +22,9 @@ let canalPronto: Promise<unknown> | null = null;
 
 function criarCanal() {
   if (!N || Platform.OS !== "android") return Promise.resolve();
-  canalPronto ??= N.setNotificationChannelAsync(CANAL, { name: "Reuniões", importance: N.AndroidImportance.HIGH, lightColor: "#1F5D3A" }).catch(() => {});
+  canalPronto ??= N.setNotificationChannelAsync(CANAL, { name: "Reuniões", importance: N.AndroidImportance.HIGH, lightColor: "#1F5D3A" })
+    .then(() => N!.setNotificationChannelAsync("mensagens", { name: "Mensagens", importance: N!.AndroidImportance.HIGH, lightColor: "#1F5D3A" }))
+    .catch(() => {});
   return canalPronto;
 }
 
@@ -90,11 +92,13 @@ export async function agendarLembretesReuniao(proximas: ReuniaoMarcada[]): Promi
  * Toque numa notificação de reunião. Lembretes e "entrou na sala" levam à sala; "marcada/remarcada/cancelada"
  * levam à agenda. Devolve a função que desliga o ouvinte.
  */
-export function ouvirToquesDeReuniao(aoAbrir: (destino: "sala" | "agenda", vinculoId: string) => void): () => void {
+export function ouvirToquesDeReuniao(aoAbrir: (destino: "sala" | "agenda" | "conversa", vinculoId: string) => void): () => void {
   if (!N) return () => {};
   const tratar = (resp: any) => {
     const d = resp?.notification?.request?.content?.data;
-    if (d && typeof d.tipo === "string" && d.tipo.startsWith("reuniao") && typeof d.vinculoId === "string") aoAbrir(d.tipo === "reuniao" ? "agenda" : "sala", d.vinculoId);
+    if (!d || typeof d.tipo !== "string" || typeof d.vinculoId !== "string") return;
+    if (d.tipo === "mensagem") aoAbrir("conversa", d.vinculoId);
+    else if (d.tipo.startsWith("reuniao")) aoAbrir(d.tipo === "reuniao" ? "agenda" : "sala", d.vinculoId);
   };
   try {
     N.getLastNotificationResponseAsync?.().then((r) => r && tratar(r)).catch(() => {});

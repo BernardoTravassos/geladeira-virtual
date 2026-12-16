@@ -25,6 +25,7 @@ const SECOES: { titulo: string; itens: string[] }[] = [
   {
     titulo: "Quais dados coletamos",
     itens: [
+      "Mensagens: o que você e a sua nutricionista escrevem na conversa do app fica guardado no servidor, visível só para os dois, e é apagado se uma das contas for excluída.",
       "Conta: e-mail e senha (a senha é guardada de forma criptografada, nunca em texto).",
       "Perfil: nome, idade, sexo, altura, peso, objetivo, rotina e treino, intolerâncias, e, se você informar, percentual de gordura, gestação e condições de saúde. Esses são dados de saúde, considerados sensíveis pela LGPD.",
       "Uso: refeições, água, treinos, lembretes e recompensas.",

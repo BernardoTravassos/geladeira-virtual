@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ORIENTACAO_NUTRICIONISTA as base, type OrientacaoRefeicao } from "../mocks/orientacaoNutricionista";
 import { meusNutricionistas, planoDoPaciente, gravarPlanoDoPaciente } from "../services/nutri";
 import { DEV } from "../config/dev";
+import type { ModeloCorpo } from "./corpo";
 import type { ItemPlano } from "./refeicaoDetalhe";
 import { alimentoPorId } from "../data/alimentos";
 
@@ -63,6 +64,10 @@ export type VinculoNutri = { vinculoId?: string; nutricionista: { nome: string; 
 export type MetasNutri = { kcal?: number; aguaMl?: number };
 export const metasDaPrescricao = (p: Edicoes): MetasNutri | undefined => (p as any)._metas;
 export const comMetas = (p: Edicoes, metas: MetasNutri): Edicoes => ({ ...p, _metas: metas } as unknown as Edicoes);
+
+/** Corpo 3D que o nutricionista montou para o paciente, na chave "_corpo" do mesmo JSON. */
+export const corpoDaPrescricao = (p: Edicoes): ModeloCorpo | undefined => (p as any)._corpo;
+export const comCorpo = (p: Edicoes, corpo: ModeloCorpo): Edicoes => ({ ...p, _corpo: corpo } as unknown as Edicoes);
 
 function lerPrescricao(conteudo?: string | null): Edicoes {
   try {

@@ -13,10 +13,10 @@ public sealed class ServicoPush(IHttpClientFactory http, IServiceScopeFactory es
     private const string Endereco = "https://exp.host/--/api/v2/push/send";
 
     /// <summary>Dispara sem esperar: a requisição que gerou o aviso não deve depender do Expo estar no ar.</summary>
-    public void Enviar(Guid usuarioId, string titulo, string corpo, object? dados = null) =>
-        _ = Task.Run(() => EnviarAsync(usuarioId, titulo, corpo, dados));
+    public void Enviar(Guid usuarioId, string titulo, string corpo, object? dados = null, string canal = "reunioes") =>
+        _ = Task.Run(() => EnviarAsync(usuarioId, titulo, corpo, dados, canal));
 
-    private async Task EnviarAsync(Guid usuarioId, string titulo, string corpo, object? dados)
+    private async Task EnviarAsync(Guid usuarioId, string titulo, string corpo, object? dados, string canal)
     {
         try
         {
@@ -25,7 +25,7 @@ public sealed class ServicoPush(IHttpClientFactory http, IServiceScopeFactory es
             var tokens = await banco.DispositivosPush.AsNoTracking().Where(d => d.UsuarioId == usuarioId).Select(d => d.Token).ToListAsync();
             if (tokens.Count == 0) return;
 
-            var mensagens = tokens.Select(t => new { to = t, title = titulo, body = corpo, data = dados, sound = "default", channelId = "reunioes", priority = "high" });
+            var mensagens = tokens.Select(t => new { to = t, title = titulo, body = corpo, data = dados, sound = "default", channelId = canal, priority = "high" });
             using var cliente = http.CreateClient();
             cliente.Timeout = TimeSpan.FromSeconds(10);
             using var resp = await cliente.PostAsJsonAsync(Endereco, mensagens);

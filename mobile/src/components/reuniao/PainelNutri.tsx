@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { diarioDoPaciente } from "../../services/nutri";
 import { montarDiario, type DiarioReal } from "../../utils/diarioPaciente";
-import { carregarPrescricao, comMetas, descreverItens, gravarPrescricao, metasDaPrescricao, MODELO_REFEICOES, type Edicoes, type MetasNutri } from "../../utils/planoNutri";
+import { completarCorpo, type ModeloCorpo } from "../../utils/corpo";
+import { carregarPrescricao, comCorpo, comMetas, corpoDaPrescricao, descreverItens, gravarPrescricao, metasDaPrescricao, MODELO_REFEICOES, type Edicoes, type MetasNutri } from "../../utils/planoNutri";
 import type { Comando, DadosPaciente } from "../../utils/reuniaoEdicao";
 import type { ItemPrato } from "../../utils/refeicoes";
 import { calcularMetaAguaMl, calcularMetas, type PerfilApi } from "../../utils/nutricao";
@@ -45,14 +46,14 @@ export default function PainelNutri(p: Props) {
     const t = setInterval(buscar, 30000);
     if (!prescricao.current) {
       carregarPrescricao(p.pacienteId)
-        .then((e) => { if (!vivo) return; prescricao.current = e; setMetasSalvas(metasDaPrescricao(e)); p.aoMudar({ plano: paraPainel(e) }); })
+        .then((e) => { if (!vivo) return; prescricao.current = e; setMetasSalvas(metasDaPrescricao(e)); const modelo = corpoDaPrescricao(e); p.aoMudar({ plano: paraPainel(e), ...(modelo ? { corpo: completarCorpo({ ...p.estado.corpo, modelo }) } : {}) }); })
         .catch(() => { if (vivo) p.aoMudar({ plano: [] }); });
     }
     return () => { vivo = false; clearInterval(t); };
   }, [p.aberta, p.pacienteId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Grava no servidor (em fila, na ordem dos toques) e avisa o celular do paciente. */
-  function gravar(proximo: Edicoes, refeicao?: string) {
+  function gravar(proximo: Edicoes, refeicao?: string, avisarPaciente = true) {
     const anterior = prescricao.current;
     prescricao.current = proximo;
     setMetasSalvas(metasDaPrescricao(proximo));
@@ -60,7 +61,8 @@ export default function PainelNutri(p: Props) {
     fila.current = fila.current.then(async () => {
       try {
         await gravarPrescricao(p.pacienteId, proximo);
-        p.aoComando({ op: "plano", refeicao });
+        if (avisarPaciente) p.aoComando({ op: "plano", refeicao });
+        else p.aoSituacao({ ok: true, texto: "✓ Corpo salvo no prontuário." });
       } catch {
         // Só desfaz se nada mais novo foi feito depois.
         if (prescricao.current === proximo && anterior) { prescricao.current = anterior; setMetasSalvas(metasDaPrescricao(anterior)); p.aoMudar({ plano: paraPainel(anterior) }); }
@@ -78,6 +80,11 @@ export default function PainelNutri(p: Props) {
     gravar(comMetas(prescricao.current, m));
   };
 
+  const salvarCorpo = (m: ModeloCorpo) => {
+    if (!prescricao.current) { p.aoSituacao({ ok: false, texto: "O plano ainda está carregando. Tente salvar de novo." }); return; }
+    gravar(comCorpo(prescricao.current, m), undefined, false);
+  };
+
   const perfil = p.dados?.perfil ?? p.perfil;
   const metas = useMemo(() => calcularMetas(perfil), [perfil]);
   const base = useMemo(() => ({
@@ -89,7 +96,7 @@ export default function PainelNutri(p: Props) {
     <PainelCompartilhado aberta={p.aberta} aoFechar={p.aoFechar} bottom={p.bottom} editavel estado={p.estado} aoMudar={p.aoMudar}
       titulo={`${p.nomePaciente.split(" ")[0]} · ${p.resumo ? "ao vivo" : "servidor"}`} resumo={p.resumo} metasBase={base}
       metaCombinada={p.metaCombinada} diario={diario} aoCombinar={combinar} nomePaciente={p.nomePaciente}
-      dados={p.dados} aoComando={p.aoComando} aoEditarPlano={editarPlano} situacao={p.situacao} perfil={perfil} aoGirar={p.aoGirar} />
+      dados={p.dados} aoComando={p.aoComando} aoEditarPlano={editarPlano} situacao={p.situacao} perfil={perfil} aoGirar={p.aoGirar} aoSalvarCorpo={salvarCorpo} />
   );
 }
 

@@ -335,6 +335,7 @@ public sealed class AuthController(
         await banco.Consultas.Where(c => c.UsuarioId == id).ExecuteDeleteAsync();
         await banco.CodigosRecuperacao.Where(c => c.UsuarioId == id).ExecuteDeleteAsync();
         await banco.Planos.Where(p => p.PacienteId == id).ExecuteDeleteAsync();
+        await banco.Mensagens.Where(m => m.Vinculo.NutricionistaId == id || m.Vinculo.PacienteId == id).ExecuteDeleteAsync();
         await banco.Vinculos.Where(v => v.NutricionistaId == id || v.PacienteId == id).ExecuteDeleteAsync();
         await banco.Nutricionistas.Where(n => n.UsuarioId == id).ExecuteDeleteAsync();
         await banco.Perfis.Where(p => p.UsuarioId == id).ExecuteDeleteAsync();

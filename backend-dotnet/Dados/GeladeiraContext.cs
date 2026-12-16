@@ -46,6 +46,8 @@ public partial class GeladeiraContext : DbContext
 
     public virtual DbSet<DispositivoPush> DispositivosPush { get; set; }
 
+    public virtual DbSet<Mensagem> Mensagens { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Assinatura>(entity =>
@@ -423,6 +425,20 @@ public partial class GeladeiraContext : DbContext
             e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em").HasColumnType("timestamp without time zone").HasDefaultValueSql("now()");
             e.HasIndex(x => x.UsuarioId).HasDatabaseName("ix_dispositivos_push_usuario_id");
             e.HasOne(x => x.Usuario).WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Mensagem>(e =>
+        {
+            e.ToTable("mensagens");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            e.Property(x => x.VinculoId).HasColumnName("vinculo_id");
+            e.Property(x => x.AutorId).HasColumnName("autor_id");
+            e.Property(x => x.Texto).HasColumnName("texto").HasMaxLength(1000);
+            e.Property(x => x.CriadoEm).HasColumnName("criado_em").HasColumnType("timestamp without time zone").HasDefaultValueSql("now()");
+            e.Property(x => x.LidaEm).HasColumnName("lida_em").HasColumnType("timestamp without time zone");
+            e.HasIndex(x => new { x.VinculoId, x.CriadoEm }).HasDatabaseName("ix_mensagens_vinculo_data");
+            e.HasOne(x => x.Vinculo).WithMany().HasForeignKey(x => x.VinculoId).OnDelete(DeleteBehavior.Cascade);
         });
 
         OnModelCreatingPartial(modelBuilder);
