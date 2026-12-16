@@ -18,7 +18,7 @@ function quando(iso: string) {
 }
 
 /** Lista de mensagens e campo de envio de um vínculo. Usada no balão do paciente e na tela de conversa. */
-export default function Conversa({ vinculoId, ativa = true, dica }: { vinculoId: string; ativa?: boolean; dica: string }) {
+export default function Conversa({ vinculoId, ativa = true, dica, aoDigitar }: { vinculoId: string; ativa?: boolean; dica: string; aoDigitar?: (digitando: boolean) => void }) {
   const colors = useCores();
   const styles = useMemo(() => criarStyles(colors), [colors]);
   const [mensagens, setMensagens] = useState<Mensagem[] | null>(null);
@@ -110,7 +110,8 @@ export default function Conversa({ vinculoId, ativa = true, dica }: { vinculoId:
           style={styles.campo}
           multiline
           maxLength={1000}
-          onFocus={() => setTimeout(() => lista.current?.scrollToEnd({ animated: true }), 80)}
+          onFocus={() => { aoDigitar?.(true); setTimeout(() => lista.current?.scrollToEnd({ animated: true }), 80); }}
+          onBlur={() => aoDigitar?.(false)}
         />
         <TouchableOpacity onPress={enviar} disabled={!texto.trim()} style={[styles.enviar, !texto.trim() && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Enviar">
           <Feather name="send" size={18} color="#fff" />

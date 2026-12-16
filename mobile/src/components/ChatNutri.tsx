@@ -48,6 +48,9 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
   const navigation = useNavigation<any>();
   const [aberto, setAberto] = useState(false);
   const [aba, setAba] = useState<Aba>("nutri");
+  // Dentro de um Modal o Android não informa o teclado: enquanto a pessoa digita, o balão sobe para o topo.
+  const [digitando, setDigitando] = useState(false);
+  useEffect(() => { if (!aberto || aba !== "nutri") setDigitando(false); }, [aberto, aba]);
   const entrada = useRef(new Animated.Value(0)).current;
 
   // ---- Botão arrastável ----
@@ -192,7 +195,7 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
       )}
 
       <Modal visible={aberto} transparent animationType="fade" onRequestClose={() => setAberto(false)} statusBarTranslucent>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.fundo}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[styles.fundo, digitando && { justifyContent: "flex-start", paddingTop: insets.top + 8 }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setAberto(false)} accessibilityLabel="Fechar conversa" />
           <Animated.View
             style={[
@@ -200,6 +203,7 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
               sombra,
               {
                 marginBottom: Math.max(insets.bottom, 16) + 8,
+                ...(digitando && { height: H * 0.46, minHeight: 0 }),
                 opacity: entrada,
                 transform: [{ translateY: entrada.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { scale: entrada.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
               },
@@ -266,7 +270,7 @@ export default function ChatNutri({ nutricionista, vinculoId, nomePaciente }: { 
                 )}
               </View>
             ) : vinculoId ? (
-              <Conversa vinculoId={vinculoId} dica={`Escreva para ${n.nome}. As mensagens ficam aqui.`} />
+              <Conversa vinculoId={vinculoId} aoDigitar={setDigitando} dica={`Escreva para ${n.nome}. As mensagens ficam aqui.`} />
             ) : (
               <View style={styles.reuniao}>
                 <Text style={styles.reuniaoTxt}>As mensagens ficam disponíveis quando você estiver acompanhado por uma nutricionista. Vincule-se pelo convite dela.</Text>
